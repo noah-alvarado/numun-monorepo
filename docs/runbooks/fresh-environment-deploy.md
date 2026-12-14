@@ -161,6 +161,9 @@ outlives the stack; delete it afterwards if it isn't needed (pass
 `delete-user-pool`):
 
 ```bash
+aws cloudformation update-termination-protection --no-enable-termination-protection \
+  --stack-name "numun-${OLD_ENV}-base-data" \
+  --profile "$AWS_PROFILE" --region "$AWS_REGION"
 aws cloudformation delete-stack --stack-name "numun-${OLD_ENV}-base-data" \
   --profile "$AWS_PROFILE" --region "$AWS_REGION"
 aws cloudformation wait stack-delete-complete \
@@ -312,6 +315,11 @@ aws cloudformation describe-stacks \
   --profile "$AWS_PROFILE" --region "$AWS_REGION" \
   --stack-name "numun-${ENV}-base-data" \
   --query "Stacks[0].Outputs"
+
+# Block stack deletion (CI's deploy-infra role can't delete stacks either)
+aws cloudformation update-termination-protection --enable-termination-protection \
+  --profile "$AWS_PROFILE" --region "$AWS_REGION" \
+  --stack-name "numun-${ENV}-base-data"
 ```
 
 ### R6. (removed in M14)
