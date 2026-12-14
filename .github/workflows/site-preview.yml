@@ -155,7 +155,12 @@ jobs:
       # The preview must behave exactly like test: the same smoke tests site.yml
       # runs after each test deploy.
       - name: Install Chromium
-        run: pnpm --filter @numun/e2e exec playwright install --with-deps chromium
+        # No --with-deps: GitHub's Ubuntu image already has Chromium's
+        # libraries, and that apt-get run is slow at best (12+ min when the
+        # mirror crawls). Missing libraries would fail the launch loudly.
+        # Tests run headless, so only the headless shell is needed.
+        timeout-minutes: 5
+        run: pnpm --filter @numun/e2e exec playwright install --only-shell chromium
       - name: smoke-test the preview
         env:
           DEPLOYED_SITE_URL: ${{ env.PREVIEW_URL }}

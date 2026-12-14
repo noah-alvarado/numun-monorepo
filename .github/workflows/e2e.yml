@@ -54,7 +54,12 @@ jobs:
         if: steps.changes.outputs.run == 'true'
       - name: Install Chromium
         if: steps.changes.outputs.run == 'true'
-        run: pnpm --filter @numun/e2e exec playwright install --with-deps chromium
+        # No --with-deps: GitHub's Ubuntu image already has Chromium's
+        # libraries, and that apt-get run is slow at best (12+ min when the
+        # mirror crawls). Missing libraries would fail the launch loudly.
+        # Tests run headless, so only the headless shell is needed.
+        timeout-minutes: 5
+        run: pnpm --filter @numun/e2e exec playwright install --only-shell chromium
       - name: Start DDB Local + LocalStack and seed
         if: steps.changes.outputs.run == 'true'
         run: make e2e-stack
