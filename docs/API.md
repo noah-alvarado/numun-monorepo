@@ -56,7 +56,7 @@ Proto files live in the monorepo:
 
 - **Go server code** (`*_pb.go`, `*connect.go`) is generated into `/api/internal/gen/` and committed to the repo.
 - **TS client code** is generated into `/portal/src/gen/` and committed to the repo.
-- **Lint & breaking-change checks** run in CI via `buf lint` and `buf breaking --against ".git#branch=main"`.
+- **Lint & breaking-change checks** run in CI via `buf lint` and `buf breaking` against the PR's base commit (`make lint-proto` locally, against `main`).
 
 Source-of-truth: the `.proto` files. Generated code is reviewed but never hand-edited.
 

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -554,11 +553,4 @@ func TestHashInputs_Length(t *testing.T) {
 	if len(h) != 64 {
 		t.Errorf("expected 64-char sha256 hex, got %d", len(h))
 	}
-}
-
-// Sort check for assignment slices (helper used during debugging).
-func sortAssignments(a []ProposedAssignment) []ProposedAssignment {
-	out := append([]ProposedAssignment(nil), a...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].DelegateID < out[j].DelegateID })
-	return out
 }

@@ -28,9 +28,6 @@ type PresignedUpload struct {
 // bulkDelegatesUploadTTL is the presign expiry per BULK_IMPORT.md §7.1.
 const bulkDelegatesUploadTTL = 10 * time.Minute
 
-// bulkDelegatesMaxBytes is the per-file ceiling per BULK_IMPORT.md §2.2.
-const bulkDelegatesMaxBytes int64 = 5 * 1024 * 1024
-
 // Allowed Content-Type values for bulk-delegate uploads. csv → .csv,
 // xlsx → .xlsx; anything else is rejected at presign time.
 const (

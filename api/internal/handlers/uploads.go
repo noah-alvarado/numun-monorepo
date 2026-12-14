@@ -25,9 +25,8 @@ type UploadService struct {
 	Logger *slog.Logger
 }
 
-// bulkDelegatesMaxBytes mirrors store.bulkDelegatesMaxBytes so the handler can
-// reject oversize requests before paying for the S3 round-trip. Kept in lockstep
-// with BULK_IMPORT.md §2.2.
+// bulkDelegatesMaxBytes is the per-file ceiling (BULK_IMPORT.md §2.2), checked
+// before paying for the S3 round-trip.
 const bulkDelegatesMaxBytes int64 = 5 * 1024 * 1024
 
 // Presign mints a 10-minute presigned PUT URL for a bulk-delegate upload.
