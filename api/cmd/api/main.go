@@ -2,9 +2,8 @@
 //
 // In production it runs as a single AWS Lambda function behind API Gateway
 // HTTP API, which in turn sits behind a CloudFront distribution at
-// api.${Apex}. Locally it is invoked by `sam local start-api` or — when the
-// LOCAL_HTTP env var is set — runs as a plain net/http server on port 3000
-// for quick iteration outside of Docker.
+// api.${Apex}. Locally (`make dev-api`, the e2e suite) the LOCAL_HTTP env var
+// makes it run as a plain net/http server on port 3000 instead.
 //
 // See APPLICATION.md §4 and API.md §1.
 package main

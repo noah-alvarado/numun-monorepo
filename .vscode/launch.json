@@ -1,0 +1,44 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Same server and env as `make dev-api` (stop that first: same port).
+      // Needs `make dev`; the portal dev server on :5173 proxies to it.
+      "name": "Debug API (Go, local HTTP :3000)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/api/cmd/api",
+      "cwd": "${workspaceFolder}/api",
+      "envFile": "${workspaceFolder}/scripts/dev.env"
+    },
+    {
+      // Debugs the package of the open file. Store/handler tests need `make dev`.
+      "name": "Debug Go tests (current package)",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${fileDirname}",
+      "env": {
+        "AWS_REGION": "us-east-2",
+        "AWS_ACCESS_KEY_ID": "local",
+        "AWS_SECRET_ACCESS_KEY": "local",
+        "AWS_ENDPOINT_URL_DYNAMODB": "http://localhost:8000",
+        "AWS_ENDPOINT_URL_S3": "http://localhost:4566",
+        "DDB_TABLE_NAME": "numun-test"
+      }
+    },
+    {
+      "name": "Debug portal tests (Vitest, current file)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/portal",
+      "program": "${workspaceFolder}/portal/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${relativeFile}"],
+      "autoAttachChildProcesses": true,
+      "smartStep": true,
+      "skipFiles": ["<node_internals>/**"],
+      "console": "integratedTerminal"
+    }
+  ]
+}

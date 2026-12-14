@@ -1,7 +1,5 @@
 # AGENTS.md
 
-This file provides guidance to AI agents when working with code in this repository.
-
 ## Repo shape
 
 Monorepo holding four deployable surfaces plus shared infra and content:
@@ -25,10 +23,10 @@ All routine work goes through the root `Makefile`. From the repo root:
 | ----------------------------------------------------------- | -------------------------------------------------------- |
 | Bring up local prod-mirror (DDB Local, LocalStack, Mailpit) | `make dev`                                               |
 | Tear it down                                                | `make dev-down`                                          |
-| Run SAM Local API GW + Go Lambdalith on `:3000`             | `make dev-api`                                           |
+| Run the Go API (plain HTTP) on `:3000`                      | `make dev-api`                                           |
 | Run Vite (portal) on `:5173`                                | `make dev-portal`                                        |
 | Run Astro (site) on `:4321`                                 | `make dev-site`                                          |
-| Restart SAM after editing `/api` (no auto-reload)           | `make api-restart`                                       |
+| Rebuild + restart the API after editing `/api`              | `make api-restart`                                       |
 | Seed DDB Local                                              | `make seed`                                              |
 | Reset DDB Local + LocalStack volumes                        | `make reset`                                             |
 | Codegen Go + TS from protos                                 | `make proto`                                             |
@@ -48,7 +46,11 @@ Targeted equivalents:
 - One workspace lint/typecheck: `pnpm --filter portal run lint` / `pnpm --filter site run typecheck`
 - Post-deploy smoke: `scripts/verify-deploy.sh` (parameterized per env)
 
-Node is pinned to **24.16.0** (`.nvmrc`); Go to the version in `api/go.mod`. Use `pnpm` (via corepack), not npm/yarn.
+Node is pinned to the version in `.nvmrc`.
+
+Go to the version in `api/go.mod`.
+
+Use `pnpm`!
 
 ## Architecture you can't see by reading one file
 
@@ -60,7 +62,7 @@ Node is pinned to **24.16.0** (`.nvmrc`); Go to the version in `api/go.mod`. Use
 
 **Scope enforcement is a lint gate, not a convention.** Every mutating handler must call a `mustHaveScopeOn*` helper (`/api/internal/auth/scope.go`) before touching repositories. A CI grep gate (`scripts/check-scope-helpers.sh`) blocks merges that skip it. See `docs/SECURITY.md` §2.1. The helpers return `not_found` (not `permission_denied`) for missing scope — preserve that distinction; `docs/AUTH.md` §7.3 explains why.
 
-**Local dev does not stand up Cognito.** Set `DEV_BYPASS_AUTH=true` + `DEV_MODE=true` in the SAM env (`scripts/sam-env-vars.json`) and pass `X-Dev-User-Id: <seed-user>`. Refuses to operate unless both env vars are set — defense in depth so prod can't accidentally bypass.
+**Local dev does not stand up Cognito.** `DEV_BYPASS_AUTH=true` + `DEV_MODE=true` are set in the local API env (`scripts/dev.env`, loaded by `make dev-api`); pass `X-Dev-User-Id: <seed-user>`. Refuses to operate unless both env vars are set — defense in depth so prod can't accidentally bypass.
 
 **Multi-env via parameterized SAM.** Templates accept `Env`, `RootDomain`, `EnvSubdomain` and compose the effective apex via a `HasSubdomain` condition. Every named resource, Export, cookie domain, CORS origin, CloudFront alias, and API GW domain derives from these. Current deployed env is `test` at `test.numun.org`; the same templates stand up `prod` in a different AWS account. Do not hardcode `numun-prod-*` or `numun.org` — thread `Env` and the composed apex through instead. See `docs/runbooks/fresh-environment-deploy.md`.
 

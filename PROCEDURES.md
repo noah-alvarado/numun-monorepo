@@ -15,7 +15,7 @@ You will only see and act on the delegations and committees in your scope. If so
 
 ### 1.1 Your account
 
-A NUMUN admin creates your account. You'll receive an email from `cognito@mail.numun.org` titled something like *"Welcome to NUMUN"* with a temporary password.
+A NUMUN admin creates your account. You'll receive an email from `noreply@mail.numun.org` titled something like *"Welcome to NUMUN"* with a temporary password.
 
 1. Visit https://portal.numun.org/sign-in.
 2. Enter your email and the temporary password.

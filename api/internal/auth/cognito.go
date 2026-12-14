@@ -17,7 +17,7 @@ import (
 // captures the user-pool / client-id configuration the API needs.
 //
 // Configuration is taken from environment variables (set in prod via SAM
-// template Variables, locally via scripts/sam-env-vars.json or .env.local):
+// template Variables, locally via scripts/dev.env or .env.local):
 //
 //	COGNITO_USER_POOL_ID
 //	COGNITO_CLIENT_ID

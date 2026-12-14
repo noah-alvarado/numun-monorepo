@@ -17,18 +17,14 @@ cd api && go mod tidy
 cd api && go build ./...
 ```
 
-## Local run (outside SAM)
+## Local run
 
 ```sh
-cd api && LOCAL_HTTP=true go run ./cmd/api
+make dev          # DynamoDB Local + LocalStack + Mailpit, seeded
+make dev-api      # LOCAL_HTTP=true plain HTTP server on :3000, env from scripts/dev.env
 curl http://localhost:3000/v1/health
 ```
 
-## Local run (inside SAM Local; the prod-shaped path)
-
-```sh
-make dev          # brings up docker-compose
-make dev-api      # SAM Local API Gateway → Lambdalith on :3000
-```
+`make api-restart` rebuilds and restarts it after a code change.
 
 See APPLICATION.md §4 and the root IMPLEMENTATION_PLAN.md for milestone scope.

@@ -36,7 +36,7 @@ type Client struct {
 // is set (the `make dev` path), the SDK auto-routes calls there.
 //
 // DDB_TABLE_NAME is required — there is no default. Per-env templates
-// (infra/api/template.yaml, scripts/sam-env-vars.json, docker-compose.yml)
+// (infra/api/template.yaml, scripts/dev.env, docker-compose.yml)
 // inject the env-qualified name (e.g. `numun-test`). Failing fast here keeps
 // a misconfigured deploy from silently writing to the wrong table.
 func New(ctx context.Context) (*Client, error) {

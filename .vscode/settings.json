@@ -1,0 +1,35 @@
+{
+  // Keep the editor settings in sync with numun.code-workspace.
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "[go]": {
+    "editor.defaultFormatter": "golang.go",
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "[proto]": {
+    "editor.defaultFormatter": "bufbuild.vscode-buf"
+  },
+  "prettier.requireConfig": true,
+  "eslint.workingDirectories": [{ "mode": "auto" }],
+  // Tailwind v4 config lives in CSS (packages/tailwind-tokens/theme.css).
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  // Generated from api/proto by `make proto`; committed, but never hand-edited.
+  "files.exclude": {
+    "api/internal/gen": true,
+    "portal/src/gen": true
+  },
+  "search.exclude": {
+    "**/dist": true,
+    "**/dist-e2e": true,
+    "e2e/playwright-report*": true,
+    "e2e/test-results*": true,
+    "pnpm-lock.yaml": true
+  }
+}
