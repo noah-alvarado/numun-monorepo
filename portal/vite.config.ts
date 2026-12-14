@@ -11,6 +11,11 @@ import { fileURLToPath, URL } from "node:url";
 // public source maps and never talk to Sentry. See docs/runbooks/sentry-setup.md.
 const uploadSourceMaps = !!process.env.SENTRY_AUTH_TOKEN;
 
+// The dev and preview servers proxy API paths to the plain-HTTP Go API
+// (`make dev-api`, LOCAL_HTTP=true), putting it on the portal's origin: that
+// server sends no CORS headers — API Gateway adds those in prod.
+const apiProxy = { "^/(numun\\.v1\\.|v1/)": "http://localhost:3000" };
+
 export default defineConfig({
   plugins: [
     solid(),
@@ -46,16 +51,13 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: apiProxy,
   },
-  // `vite preview` serves the e2e build (see /e2e). Proxying the API puts it
-  // on the portal's origin: the plain-HTTP Go server (LOCAL_HTTP=true) sends
-  // no CORS headers — API Gateway adds those in prod.
+  // `vite preview` serves the e2e build (see /e2e).
   preview: {
     port: 4173,
     strictPort: true,
-    proxy: {
-      "^/(numun\\.v1\\.|v1/)": "http://localhost:3000",
-    },
+    proxy: apiProxy,
   },
   build: {
     target: "es2022",

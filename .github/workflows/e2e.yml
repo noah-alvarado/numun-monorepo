@@ -32,7 +32,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --name-only "$BASE"...HEAD | grep -Eq '^(portal/|api/|e2e/|site/|cms/|packages/|docker-compose\.yml$|scripts/localstack-init\.sh$|package\.json$|pnpm-lock\.yaml$|\.nvmrc$|Makefile$|\.github/workflows/e2e\.yml$)'; then
+          if git diff --name-only "$BASE"...HEAD | grep -Eq '^(portal/|api/|e2e/|site/|cms/|packages/|docker-compose\.yml$|scripts/localstack-init\.sh$|package\.json$|pnpm-lock\.yaml$|\.node-version$|Makefile$|\.github/workflows/e2e\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "No portal/API/site/CMS/e2e changes; skipping the Playwright run."
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.changes.outputs.run == 'true'
         with:
-          node-version-file: .nvmrc
+          node-version-file: .node-version
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
         if: steps.changes.outputs.run == 'true'

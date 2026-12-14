@@ -87,7 +87,7 @@ type Config struct {
 // assets, unsubscribe) are required — we refuse to bake apex defaults so a
 // misconfigured deploy doesn't silently send mail with prod URLs from a
 // test stack. SAM (infra/api/template.yaml) sets all required values;
-// make dev wires them through scripts/sam-env-vars.json.
+// make dev-api wires them through scripts/dev.env.
 func LoadConfigFromEnv() Config {
 	return Config{
 		SenderTransactional: os.Getenv("EMAIL_SENDER_TRANSACTIONAL"),

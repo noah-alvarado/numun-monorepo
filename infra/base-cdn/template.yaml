@@ -666,7 +666,7 @@ Resources:
     Properties:
       FunctionName: !Sub "numun-${Env}-preview-404"
       Description: 404 page for PR site previews (origin-group failover).
-      Runtime: nodejs22.x
+      Runtime: nodejs26.x
       Architectures: [arm64]
       MemorySize: 128
       Timeout: 5

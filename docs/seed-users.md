@@ -1,6 +1,6 @@
 # Seed users for local development
 
-`make dev` boots the API with `DEV_BYPASS_AUTH=true` and `DEV_MODE=true`,
+`make dev-api` boots the API with `DEV_BYPASS_AUTH=true` and `DEV_MODE=true`,
 which makes the auth middleware accept an `X-Dev-User-Id` header instead of
 a Cognito session cookie. The seed dataset gives us three deterministic users
 — one of each role — that the portal's "Sign in as…" dev shortcut and any
@@ -26,7 +26,7 @@ The seed runner is `/api/cmd/seed`. Source of truth for the IDs is its
 
 ## Using a seed user
 
-Direct API call (e.g., GetMe) against the local SAM Local endpoint:
+Direct API call (e.g., GetMe) against the local API (`make dev-api`):
 
 ```bash
 curl -s -X POST http://localhost:3000/numun.v1.UserService/GetMe \

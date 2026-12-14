@@ -1,7 +1,8 @@
 // Connect client wiring for the NUMUN portal.
 //
-// API base URL is supplied at build time via VITE_API_BASE_URL. Defaults to
-// the local SAM endpoint so the dev server "just works" against `make dev`.
+// API base URL is supplied at build time via VITE_API_BASE_URL. Unset locally,
+// it defaults to the page's own origin: the Vite dev/preview servers proxy API
+// paths to the Go API on :3000 (vite.config.ts).
 //
 // In production this is `https://api.numun.org`. Cookies (HttpOnly session,
 // CSRF token) are scoped to `.numun.org` so cross-subdomain calls work
@@ -30,7 +31,8 @@ import { AnnouncementService } from "@/gen/numun/v1/announcements_pb";
 import { EmailHealthService } from "@/gen/numun/v1/email_health_pb";
 import { AwardService } from "@/gen/numun/v1/awards_pb";
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
+const baseUrl =
+  import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin || "";
 
 export function readCookie(name: string): string {
   if (typeof document === "undefined") return "";

@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "golang.go",
+    "astro-build.astro-vscode",
+    "bradlc.vscode-tailwindcss",
+    "bufbuild.vscode-buf",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "editorconfig.editorconfig",
+    "ms-playwright.playwright",
+    "vitest.explorer",
+    "amazonwebservices.aws-toolkit-vscode"
+  ]
+}

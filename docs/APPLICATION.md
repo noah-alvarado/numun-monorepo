@@ -28,7 +28,7 @@ README.md
 `site`, `portal`, and `api` live at the repo root
 
 - **Package manager:** **pnpm** for everything JS/TS (site, portal, cms).
-- **Node version:** pinned to **24.16.0** via `.nvmrc`.
+- **Node version:** pinned to **26.15.0** via `.node-version`.
 - **Go version:** pinned via `go.mod`.
 
 ---
@@ -160,7 +160,7 @@ func main() {
 
 - **All AWS resources** (S3, CloudFront, API Gateway, Lambda, DynamoDB, Cognito, SES config, ACM cert references, Route 53 records, IAM roles, SSM params) defined in **AWS SAM** templates under `/infra`.
 - **One stack per environment** — only `prod` exists today. The same template is the basis for the local prod mirror.
-- **Local prod mirror:** `sam local start-api` runs the Go Lambdalith locally; `dynamodb-local` + `localstack` (S3, SES stub) provide the AWS dependencies. A `Makefile` target (`make dev`) brings the whole thing up via `docker-compose`. See INFRASTRUCTURE.md §4.
+- **Local prod mirror:** `make dev-api` runs the Go Lambdalith locally as a plain HTTP server (`LOCAL_HTTP=true`); `dynamodb-local` + `localstack` (S3, SES stub) provide the AWS dependencies. A `Makefile` target (`make dev`) brings the whole thing up via `docker-compose`. See INFRASTRUCTURE.md §4.
 
 ---
 
@@ -219,7 +219,7 @@ func main() {
 | IaC | AWS SAM | Best fit for serverless; matches local dev story |
 | CI/CD | GitHub Actions, OIDC, trunk-based, no PR previews | Free, simple |
 | Package manager | pnpm | Fast, monorepo-friendly |
-| Node | 24.16.0 (`.nvmrc`) | Pinned |
+| Node | 26.15.0 (`.node-version`) | Pinned |
 
 ---
 

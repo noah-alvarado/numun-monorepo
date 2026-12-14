@@ -1,8 +1,15 @@
 # DEVELOPERS.md
 
-Welcome. This document orients a new contributor to the NUMUN repo and provides runbooks for development, testing, deployment, version control, and editor setup.
+This document orients a new contributor to the NUMUN repo and provides runbooks for development, testing, deployment, version control, and editor setup.
 
-**Status note:** at the time of writing, the design phase is complete and code does not yet exist. Commands and procedures below describe how the codebase will be used once it lands; some steps reference paths that don't exist yet. Where that's the case, the design doc that defines the target is linked.
+Operational runbooks ([docs/runbooks/](./docs/runbooks/README.md)):
+
+- **Incident response:** [account-takeover](./docs/runbooks/account-takeover.md), [data-breach-suspected](./docs/runbooks/data-breach-suspected.md), [ddos-or-api-abuse](./docs/runbooks/ddos-or-api-abuse.md), [email-reputation-collapse](./docs/runbooks/email-reputation-collapse.md), [sign-up-abuse](./docs/runbooks/sign-up-abuse.md), [site-defacement](./docs/runbooks/site-defacement.md)
+- **Setup / one-time:** [first-prod-deploy](./docs/runbooks/first-prod-deploy.md), [fresh-environment-deploy](./docs/runbooks/fresh-environment-deploy.md), [dns-cutover](./docs/runbooks/dns-cutover.md), [ses-domain-setup](./docs/runbooks/ses-domain-setup.md), [github-app-setup](./docs/runbooks/github-app-setup.md), [first-admin-bootstrap](./docs/runbooks/first-admin-bootstrap.md), [sentry-setup](./docs/runbooks/sentry-setup.md)
+- **Privileged access:** [breakglass-access](./docs/runbooks/breakglass-access.md), [mfa-enrollment](./docs/runbooks/mfa-enrollment.md)
+- **Operational walks:** [operational-launch-checklist](./docs/runbooks/operational-launch-checklist.md)
+
+**Status note:** v1 is built and deployed to the `test` environment (`test.numun.org`); `prod` stands up from the same templates in a separate AWS account ([fresh-environment-deploy.md](./docs/runbooks/fresh-environment-deploy.md)). The design docs under `/docs` predate the code and still define the target shape — if the code and a doc disagree, fix whichever is wrong in the same PR.
 
 For higher-level context, read [README.md](./README.md) and then [PROJECT.md](./docs/PROJECT.md) before diving in here.
 
@@ -10,18 +17,24 @@ For higher-level context, read [README.md](./README.md) and then [PROJECT.md](./
 
 ## 1. Codebase orientation
 
-The repo is a single monorepo at `/Users/<you>/numun-monorepo` (or wherever you cloned it). Top-level directories:
+Top-level directories:
 
 ```
-/.github/      — CI workflows
+/.github/      — CI + deploy workflows, CODEOWNERS
+/.vscode/      — recommended extensions, editor settings, debug configs (§9)
 /api/          — Go backend (api.numun.org); Connect/Protobuf service
 /cms/          — Decap CMS static bundle (cms.numun.org)
 /content/      — CMS-managed Markdown / images / PDFs
-/docs/         — runbooks, onboarding guides
-/infra/        — AWS SAM templates + parameter files
+/docs/         — design docs, subsystem specs, runbooks, onboarding guides
+/e2e/          — Playwright suite + fakes (Cognito, Google Sheets, GitHub)
+/infra/        — AWS SAM templates (bootstrap, base-data, base-cdn, api, billing-alarm) + per-env params
+/packages/     — shared workspace packages (tailwind-tokens: brand theme)
 /portal/       — SolidJS SPA (portal.numun.org)
+/scripts/      — dev/CI helpers (doctor, verify-deploy, scope-helper lint, break-glass)
 /site/         — Astro static site (numun.org)
 ```
+
+Hostnames above are for `prod`; other envs insert a subdomain (e.g. `portal.test.numun.org`).
 
 Read [APPLICATION.md](./docs/APPLICATION.md) for the rationale.
 
@@ -34,18 +47,24 @@ Within `/api`:
     cognito-post-confirmation/ — Cognito trigger Lambda
     email-feedback/main.go     — SNS-subscribed Lambda for SES bounce/complaint events
     email-worker/main.go       — SQS-consumer Lambda for announcements + debounced summaries
+    seed/                      — seeds DynamoDB Local (`make seed`)
   /internal/
+    auth/                      — session middleware, Cognito verification, mustHaveScopeOn* helpers
+    cms/, cmsoauth/            — GitHub App client for award → CMS sync; Decap OAuth proxy
     domain/                    — entity types, business logic, the assignment algorithm
     email/                     — SES send helpers, template rendering
     gen/                       — generated code from protos (committed to repo)
-    handlers/                  — one package per service
+    handlers/                  — one file per service
     httpclient/                — hardened HTTP client wrapper (SSRF defense)
     log/                       — slog wrapper with redaction
-    middleware/                — auth, CSRF, request-id, rate-limit, logging
+    middleware/                — edge (origin verify, client IP), idempotency, rate-limit
+    observability/             — Sentry init
+    parse/                     — Google Sheets / CSV / XLSX parsing for bulk import
     store/                     — DynamoDB access patterns
-  /proto/numun/v1/             — Protobuf service & message definitions (source of truth)
+  /proto/
+    numun/v1/                  — Protobuf service & message definitions (source of truth)
+    buf.yaml / buf.gen.yaml    — Buf config
   /templates/email/            — HTML + plaintext email templates
-  buf.yaml / buf.gen.yaml      — Buf config
   go.mod / go.sum
 ```
 
@@ -54,16 +73,14 @@ Within `/portal`:
 ```
 /portal
   /src/
-    api/                       — generated Connect clients (auto-imported from /api/proto)
     components/                — UI primitives (no external library)
-    forms/                     — modular-forms compositions
-    gen/                       — generated TS types (Buf output)
-    main.tsx
+    gen/                       — generated Connect clients + TS types (Buf output, committed)
+    lib/                       — API client, Cognito, session, form schemas (Valibot), Sentry
     routes/                    — Solid Router route components
-  /public/
+    index.css                  — imports brand tokens from @numun/tailwind-tokens
+    main.tsx
   package.json
-  vite.config.ts
-  tailwind.config.js           — shares brand tokens with /site
+  vite.config.ts               — also the Vitest config
 ```
 
 Within `/site`:
@@ -71,10 +88,12 @@ Within `/site`:
 ```
 /site
   /src/
-    components/                — Astro and Solid islands
-    config/                    — shared Tailwind tokens
+    components/                — Astro components
+    data/, lib/                — build-time data loaders, URL helpers
     layouts/                   — Astro layouts (includes the brand layout)
     pages/                     — file-system routing
+    styles/global.css          — imports brand tokens from @numun/tailwind-tokens
+    content.config.ts          — content collections over /content
   astro.config.mjs
   package.json
 ```
@@ -87,27 +106,17 @@ Install once:
 
 | Tool | Version | How |
 |---|---|---|
-| Node.js | **24.16.0** (pinned in `.nvmrc`) | `fnm install` from repo root |
-| pnpm | as pinned in `package.json` `packageManager` | `corepack enable` (auto-activates the pinned version) |
+| Node.js | **26.15.0** (pinned in `.node-version`) | `fnm install` from repo root |
+| pnpm | as pinned in `package.json` `packageManager` | `curl -fsSL https://get.pnpm.io/install.sh \| sh -` (Node 26 ships no corepack); if older than the pin, `pnpm self-update <version>` |
 | Go | as pinned in `/api/go.mod` | https://go.dev/dl/ |
-| AWS CLI v2 | latest | https://aws.amazon.com/cli/ |
+| AWS CLI v2 | 2.32+ (for `aws login`) | https://aws.amazon.com/cli/ |
 | AWS SAM CLI | latest | `brew install aws-sam-cli` (macOS) |
 | Docker Desktop | latest | https://www.docker.com/products/docker-desktop/ |
 | Buf | latest | `brew install bufbuild/buf/buf` |
 | `golangci-lint` | latest | `brew install golangci-lint` |
 | `govulncheck` | latest | `go install golang.org/x/vuln/cmd/govulncheck@latest` |
 
-Verify:
-
-```bash
-node --version    # v24.16.0
-pnpm --version
-go version
-sam --version
-docker --version
-buf --version
-golangci-lint --version
-```
+Verify with `make doctor` (runs [scripts/doctor.sh](./scripts/doctor.sh), which checks each tool and the pinned versions).
 
 ---
 
@@ -119,29 +128,33 @@ git clone <repo-url> numun-monorepo
 cd numun-monorepo
 
 # Pin Node version
-fnm use   # reads .nvmrc → 24.16.0
+fnm use   # reads .node-version → 26.15.0
 
-# Install JS/TS dependencies across the workspace
+# Install JS/TS dependencies across the workspace (also installs the lefthook pre-commit hooks)
 pnpm install
 
 # Initialize Go modules + verify
 cd api && go mod download && go build ./... && cd -
 
-# Verify Buf can compile the protos
-buf build api/proto
+# Check tool versions
+make doctor
 
-# Generate code from protos (commit results)
-buf generate api/proto
-
-# Bring up the local prod mirror
+# Bring up the local prod mirror (containers + seed data)
 make dev
+
+# Then, each in its own terminal:
+make dev-api      # Go API (plain HTTP server) on :3000
+make dev-portal   # Vite dev server on :5173
+make dev-site     # Astro dev server on :4321
 ```
 
-After `make dev`, the following are running locally (see [INFRASTRUCTURE.md §4](./docs/INFRASTRUCTURE.md)):
+Generated code from the protos is committed, so there's no codegen step on a fresh clone; run `make proto` only after editing a `.proto` (§6).
+
+Once everything is up, the following are running locally (see [INFRASTRUCTURE.md §4](./docs/INFRASTRUCTURE.md)):
 
 - `localhost:8000` — DynamoDB Local
-- `localhost:4566` — LocalStack (S3, SES stub)
-- `localhost:3000` — SAM local API Gateway → Go Lambdalith
+- `localhost:4566` — LocalStack (S3, SQS, SNS; SES v1 stub)
+- `localhost:3000` — Go API (the portal dev server proxies API paths here)
 - `localhost:5173` — Vite dev server (portal)
 - `localhost:4321` — Astro dev server (site)
 - `localhost:1025` — Mailpit SMTP (captured emails for inspection)
@@ -155,27 +168,30 @@ A first-time `make dev` may take several minutes (Docker pulls). Subsequent runs
 
 ### 4.1 The local prod mirror
 
-[INFRASTRUCTURE.md §4](./docs/INFRASTRUCTURE.md) defines the local mirror. It runs the *same Go binary* in the same shape as production (Lambda inside a Docker container, behind a local API Gateway), so behavior parity is high.
+[INFRASTRUCTURE.md §4](./docs/INFRASTRUCTURE.md) defines the local mirror. `make dev-api` runs the *same Go binary* as production, but as a plain HTTP server (`LOCAL_HTTP=true`) rather than behind the Lambda adapter, with its env from [scripts/dev.env](./scripts/dev.env) plus optional per-machine overrides in a gitignored `/.env.local` (see [.env.local.example](./.env.local.example)). The Vite dev server proxies API paths to it, so the portal and API share an origin and need no CORS — the job API Gateway does in prod. The Playwright suite runs the API the same way.
 
 | Command | What it does |
 |---|---|
-| `make dev` | Brings up Docker Compose + SAM Local + Vite + Astro |
-| `make dev-down` | Tears everything down |
-| `make seed` | Seeds DynamoDB Local with a representative test dataset |
-| `make reset` | Drops + re-creates the DynamoDB Local table |
+| `make dev` | Recreates the Docker Compose containers (DynamoDB Local, LocalStack, Mailpit) and seeds them |
+| `make dev-api` / `make dev-portal` / `make dev-site` | Go API (:3000) / Vite (:5173) / Astro (:4321) — one terminal each |
+| `make dev-worker` | Runs the email worker against LocalStack SQS, delivering to Mailpit |
+| `make api-restart` | Stops a running `make dev-api` and rebuilds + restarts it in the current terminal |
+| `make dev-down` | Stops the containers |
+| `make seed` | Seeds DynamoDB Local with a representative test dataset (idempotent) |
+| `make reset` | Drops the DynamoDB Local + LocalStack volumes, recreates them, and re-seeds (`make dev` does this) |
 
 ### 4.2 Editing flow
 
 - **Portal**: edit `/portal/src/...` → Vite hot-reloads in your browser.
 - **Site**: edit `/site/src/...` or `/content/...` → Astro hot-reloads.
-- **API**: edit `/api/...` → re-run `sam local start-api` (or `make api-restart`); SAM does not auto-reload Go binaries.
-- **Protos**: edit `/api/proto/...` → `buf generate api/proto` → commit generated files → restart the API.
+- **API**: edit `/api/...` → Ctrl-C and re-run `make dev-api` (or `make api-restart` from another terminal); there's no auto-reload.
+- **Protos**: edit `/api/proto/...` → `make proto` → commit generated files → restart the API.
 
 ### 4.3 Testing as different users
 
-The seed dataset includes representative users (one advisor, one staff-staffer, one staff-admin). Their pre-populated cookies are in `/docs/seed-users.md`. In Vite's dev server, set the cookie manually via the browser's devtools.
+The seed dataset includes representative users (one advisor, one staff-staffer, one staff-admin). Their IDs and example requests are in [seed-users.md](./docs/seed-users.md).
 
-For Cognito flows locally, **we do not stand up a local Cognito.** Instead, the API middleware has a `DEV_BYPASS_AUTH=true` environment variable that accepts a `X-Dev-User-Id` header and synthesizes a Cognito-shaped session for that user. Enabled only when `make dev` sets the env; never in production.
+For Cognito flows locally, **we do not stand up a local Cognito.** Instead, with `DEV_BYPASS_AUTH=true` **and** `DEV_MODE=true` (set in [scripts/dev.env](./scripts/dev.env)), the API accepts an `X-Dev-User-Id` header and synthesizes a Cognito-shaped session for that user; `Exchange` also accepts dev tokens so you can mint a real session cookie. The API refuses the bypass unless both are set; never in production. To exercise the real sign-in, sign-up and password-reset screens, use the e2e fake Cognito (§5.3).
 
 ---
 
@@ -194,11 +210,11 @@ pnpm --filter portal test
 pnpm --filter site test
 ```
 
-All three run in CI on every PR (`.github/workflows/ci.yml`).
+Or all at once: `make test` (also runs the CloudFront-function tests, `pnpm run test:infra`). All of these run in CI on every PR (`.github/workflows/ci.yml`).
 
 ### 5.2 Integration tests
 
-Integration tests in `/api/internal/.../*_integration_test.go` use the running LocalStack + DynamoDB Local from `make dev`. They are **nice-to-have, not blocking** in CI per [APPLICATION.md §8](./docs/APPLICATION.md). Run locally with:
+The store and handler tests under `/api/internal/` run against DynamoDB Local + LocalStack from `make dev` (they share the `numun-test` table with Playwright). CI runs them as the required `Go integration tests (DDB Local)` check. Run locally with:
 
 ```bash
 make integration-tests
@@ -214,7 +230,7 @@ make e2e ARGS="tests/awards.spec.ts"       # one spec
 pnpm --filter @numun/e2e run e2e:report    # open the HTML report
 ```
 
-Playwright starts the fakes, API and portal itself (and reuses them if already running locally — stop a stale API after changing `/api`). Global setup registers the seed users with the fake Cognito (password `seed password 1`) and gives the seed advisor a pending delegation if it has none. Wrap each user-visible action in the `step` fixture: it attaches a full-page screenshot per step to the report and writes it to `e2e/test-results/<test>/NN-<step>.png`, and fails the step if a raw UUID is visible on the page (users should only ever see names). Traces are kept on failure. The `E2E` workflow's `Playwright e2e` job is a required check on `main`: it runs on every PR, does the full run when the PR touches `portal/`, `api/`, `site/`, `cms/`, `e2e/` or the local-stack/tooling files (passing immediately otherwise), and uploads the report + screenshots as an artifact.
+Playwright starts the fakes, API and portal itself (and reuses them if already running locally — stop a stale API after changing `/api`, and stop `make dev-api` before `make e2e`: it would be reused without the fakes' settings). Global setup registers the seed users with the fake Cognito (password `seed password 1`) and gives the seed advisor a pending delegation if it has none. Wrap each user-visible action in the `step` fixture: it attaches a full-page screenshot per step to the report and writes it to `e2e/test-results/<test>/NN-<step>.png`, and fails the step if a raw UUID is visible on the page (users should only ever see names). Traces are kept on failure. The `E2E` workflow's `Playwright e2e` job is a required check on `main`: it runs on every PR, does the full run when the PR touches `portal/`, `api/`, `site/`, `cms/`, `e2e/` or the local-stack/tooling files (passing immediately otherwise), and uploads the report + screenshots as an artifact.
 
 Tests share one table, so keep them independent of each other and of leftover local data:
 
@@ -229,20 +245,14 @@ There are no pixel-diff (`toHaveScreenshot`) assertions yet; their baselines wou
 ### 5.4 Linting & typecheck
 
 ```bash
-# Go
-golangci-lint run ./api/...
-govulncheck ./api/...
-
-# TS/JS (portal + site)
-pnpm run lint
-pnpm run typecheck
-
-# Protos
-buf lint api/proto
-buf breaking api/proto --against ".git#branch=main"
+make lint        # gofmt + go vet, ESLint / astro check, buf lint + buf breaking
+make typecheck   # tsc / astro check + go build
+pnpm run format:check
+bash scripts/check-scope-helpers.sh   # every mutating handler calls mustHaveScopeOn*
+cd api && govulncheck ./...
 ```
 
-All of the above run in CI and **block merge** on failure.
+CI runs the same checks (plus `pnpm audit --audit-level=high --prod`) and they **block merge** on failure. `buf breaking` is currently advisory (`|| true`) in both CI and `make lint-proto`.
 
 ### 5.5 Email template tests
 
@@ -259,14 +269,13 @@ cd api && go test ./internal/email/...
 [API.md](./docs/API.md) defines the contract. The workflow for changing it:
 
 1. **Edit a `.proto` file** under `/api/proto/numun/v1/`.
-2. **Run `buf lint api/proto`** — fixes obvious issues.
-3. **Run `buf breaking api/proto --against ".git#branch=main"`** — surfaces any breaking change.
-4. If you intend a breaking change, you need a new package version (`numun.v2`) — see [API.md §13](./docs/API.md). Within `v1`, only additive changes (new fields, new RPCs).
-5. **Run `buf generate api/proto`** — regenerates Go server stubs under `/api/internal/gen/` and TS client code under `/portal/src/gen/`.
-6. **Commit the generated files** alongside your `.proto` change.
-7. **Implement the handler** in `/api/internal/handlers/<service>.go`.
-8. **Add tests** covering happy path + at least one auth-failure + one validation-failure case.
-9. **Update the role matrix** in [API.md §9.2](./docs/API.md) if the new RPC changes who can do what.
+2. **Run `make lint-proto`** — `buf lint` plus `buf breaking` against `main` (run from `api/proto`, where `buf.yaml` lives). `buf breaking` is advisory in the Makefile and CI, so read its output.
+3. If you intend a breaking change, you need a new package version (`numun.v2`) — see [API.md §13](./docs/API.md). Within `v1`, only additive changes (new fields, new RPCs).
+4. **Run `make proto`** — regenerates Go server stubs under `/api/internal/gen/` and TS client code under `/portal/src/gen/`.
+5. **Commit the generated files** alongside your `.proto` change.
+6. **Implement the handler** in `/api/internal/handlers/<service>.go`.
+7. **Add tests** covering happy path + at least one auth-failure + one validation-failure case.
+8. **Update the role matrix** in [API.md §9.2](./docs/API.md) if the new RPC changes who can do what.
 
 ---
 
@@ -274,11 +283,11 @@ cd api && go test ./internal/email/...
 
 ### 7.1 Branch model
 
-Trunk-based on `main`. Per [APPLICATION.md §8](./docs/APPLICATION.md), every merge to `main` deploys to prod.
+Trunk-based on `main`. Per [APPLICATION.md §8](./docs/APPLICATION.md), every merge to `main` deploys straight to the live environment (currently `test`) — there is no staging gate.
 
 - **Feature branches:** named `<your-handle>/<short-description>`, e.g., `nick/add-payment-export`.
 - **No long-lived branches.** PRs should be small and merge within a day or two of opening. If a change is too big, ship it behind a feature flag, or break it into smaller PRs.
-- **No force-push to `main`.** Force-push on your own feature branches is allowed before review begins; ask for re-review after force-pushing once review has started.
+- **No force-push to `main`** (the ruleset blocks it). Force-push on your own feature branches is allowed before review begins; ask for re-review after force-pushing once review has started.
 
 ### 7.2 Pull requests
 
@@ -286,7 +295,7 @@ Trunk-based on `main`. Per [APPLICATION.md §8](./docs/APPLICATION.md), every me
 - Title format: imperative, ≤ 70 chars (`Add payment-export CSV column`, not `Added` or `Adding`).
 - Description: what changed, why, and the test plan you ran locally.
 - Pass all required status checks before requesting review.
-- One approving review required.
+- Code-owner approval is required for everything except `/content/` (see §7.4).
 - Squash-merge is the default; commit message follows the PR title.
 
 ### 7.3 Commit conventions
@@ -299,12 +308,12 @@ On your branch, commit freely — squash-merge collapses everything into a singl
 
 ### 7.4 Branch protection rules
 
-Configured on `main`:
+Two repository rulesets on `main` (see [SECURITY.md §3.2.1](./docs/SECURITY.md)):
 
-- Required: 1 approving review, all required status checks pass.
-- Force-push disabled.
-- Direct-to-main commits **disabled** for code paths.
-- Direct-to-main commits **allowed** for `/content/**` (Decap CMS requires this — see [CMS_CONTENT_MODEL.md §3](./docs/subsystems/CMS_CONTENT_MODEL.md)).
+- **Every change lands through a PR** — no direct pushes, including `/content/**` (Decap's `editorial_workflow` opens a PR per entry, and the required `Content file check` limits those PRs to Markdown and media).
+- **Code-owner review** — [.github/CODEOWNERS](./.github/CODEOWNERS) assigns everything to the maintainer except `/content/`, which is deliberately unowned so content-only PRs merge without review.
+- **Required status checks:** `Content file check`, `Proto lint + breaking-change check`, `Go lint + build + test`, `Go integration tests (DDB Local)`, `JS lint + typecheck + test` (all in `ci.yml`), `Playwright e2e` (`e2e.yml`) and `Site preview` (`site-preview.yml`). Required-check workflows must always report, so they detect changes in a step and skip work instead of using `on.paths`.
+- **Signed commits required**; force-push and branch deletion blocked.
 
 ---
 
@@ -314,14 +323,17 @@ See [INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md) for what each artifact deploys
 
 ### 8.1 Automated deploys
 
-Each merge to `main` triggers a path-filtered workflow:
+Each merge to `main` triggers a path-filtered workflow that deploys to `test` (every deploy workflow also takes a `workflow_dispatch` with `environment: test|prod` and a semver `bump`, and pushes a version tag):
 
 | Touched paths | Workflow | Target |
 |---|---|---|
-| `/site/**`, `/content/**` | `.github/workflows/site.yml` | S3 `numun-org-site` + CloudFront invalidation |
-| `/portal/**` | `.github/workflows/portal.yml` | S3 `numun-org-portal` + CloudFront invalidation |
-| `/api/**`, `/infra/**` | `.github/workflows/api.yml` | SAM deploy to the API stack |
-| `/cms/**` | `.github/workflows/cms.yml` | S3 `numun-org-cms` + invalidation |
+| `/site/**`, `/content/**`, `/packages/tailwind-tokens/**` | `.github/workflows/site.yml` | S3 `numun-${env}-site` + CloudFront invalidation, then site smoke tests |
+| `/portal/**`, `/packages/tailwind-tokens/**` | `.github/workflows/portal.yml` | S3 `numun-${env}-portal` + CloudFront invalidation |
+| `/api/**`, `/infra/api/**` | `.github/workflows/api.yml` | SAM deploy of the `numun-${env}-api` stack |
+| `/cms/**` | `.github/workflows/cms.yml` | S3 `numun-${env}-cms` + invalidation |
+| — (manual only) | `.github/workflows/infra.yml` | `base-data`, `base-cdn`, `billing-alarm` stacks |
+
+All of them also run on changes to `/infra/envs/**` (per-env parameters) and their own workflow file.
 
 No staging environment — see [APPLICATION.md §8](./docs/APPLICATION.md). PRs touching `site/` or `content/` get a throwaway site preview at `https://pr-<n>.preview.test.numun.org` (`.github/workflows/site-preview.yml`), removed when the PR closes. A preview must behave exactly like test: it's built with test's `SITE_APEX` (so Register links to `portal.test.numun.org`; `SITE_BASE` is only the preview's own URL, for canonicals), uploaded with the same object metadata, and served with the same routing, redirects and security headers (`PreviewRouterFunction` mirrors `WwwRedirectFunction`, checked by `pnpm run test:infra`). Missing pages get the PR's own 404 page from a small failover Lambda (`PreviewNotFoundFunction`), since CloudFront fetches error pages without running the router. After deploying, the workflow runs the site smoke tests (`e2e/site/site.spec.ts` via `e2e/playwright.deployed.config.ts`) against the preview; `site.yml` runs the same tests against test after every deploy. Its `Site preview` job is a required check on `main`: it builds and deploys the preview when the PR touches the site and is skipped (which counts as passing) otherwise or for fork PRs. GitHub API calls retry; if the preview-link comment still can't be posted the check fails, but the `deploy/preview` commit status Decap links to stays "Preview ready" because the preview is live.
 
@@ -330,36 +342,32 @@ No staging environment — see [APPLICATION.md §8](./docs/APPLICATION.md). PRs 
 For emergencies or to deploy from a non-`main` commit, you can:
 
 1. **Re-run the previous successful workflow** from GitHub Actions UI (rolls forward).
-2. **Trigger `workflow_dispatch`** on a workflow (some support manual runs — e.g., the site workflow accepts a `force_rebuild` input).
-3. **Locally as a last resort** (only break-glass admins should do this):
-   ```bash
-   aws sso login --profile numun-break-glass
-   cd infra && sam deploy --profile numun-break-glass
-   ```
-   This requires the break-glass IAM user (see [SECURITY.md §3.2](./docs/SECURITY.md)).
+2. **Trigger `workflow_dispatch`** on a deploy workflow, picking the branch/commit, `environment` (`test` or `prod`) and version `bump`. Base stacks (`base-data`, `base-cdn`, `billing-alarm`) deploy only this way, via `infra.yml`.
+3. **Locally as a last resort** (only break-glass admins should do this): sign in with `aws login --profile numun-prod` (or [scripts/aws-break-glass-session.sh](./scripts/aws-break-glass-session.sh) if browser sign-in is unavailable) per [breakglass-access.md](./docs/runbooks/breakglass-access.md), then run the same `sam deploy` the workflow runs, passing every parameter explicitly from `infra/envs/<env>.yaml` — SAM silently reuses a stack's previous value for any parameter you omit.
 
 ### 8.3 Rollback
 
-For the static surfaces (site, portal, cms): re-deploy the previous tagged commit. The site + cms buckets are versioned (S3 versioning, 90-day retention per [SECURITY.md §3.1](./docs/SECURITY.md)), so emergency rollback to a prior version is possible via the AWS CLI:
+For the static surfaces (site, portal, cms): re-deploy the previous version tag via `workflow_dispatch`. The site + cms buckets are versioned (S3 versioning, 90-day noncurrent retention per [SECURITY.md §3.1](./docs/SECURITY.md)), so emergency rollback to a prior object version is possible via the AWS CLI:
 
 ```bash
-aws s3api list-object-versions --bucket numun-org-site --prefix index.html
+aws s3api list-object-versions --bucket "numun-$ENV-site" --prefix index.html --profile "$AWS_PROFILE"
 aws s3api copy-object \
-  --bucket numun-org-site \
-  --copy-source 'numun-org-site/index.html?versionId=<id>' \
-  --key index.html
-aws cloudfront create-invalidation --distribution-id <id> --paths '/*'
+  --bucket "numun-$ENV-site" \
+  --copy-source "numun-$ENV-site/index.html?versionId=<id>" \
+  --key index.html --profile "$AWS_PROFILE"
+aws cloudfront create-invalidation --distribution-id <id> --paths '/*' --profile "$AWS_PROFILE"
 ```
 
 For the API: re-deploy a prior `main` commit via `workflow_dispatch`. SAM creates a new CloudFormation deployment that replaces the live Lambda version. Brief (~30s) blip during transition is acceptable.
 
 ### 8.4 Confirming a deploy
 
-After deployment, verify:
+After deployment, verify (hosts shown for `test`; drop the `test.` for `prod`):
 
-- The site loads and shows current content: https://numun.org
-- The portal loads and the sign-in screen renders: https://portal.numun.org
-- The API health endpoint responds: `curl https://api.numun.org/v1/health` → 200
+- The site loads and shows current content: https://test.numun.org (`site.yml` also runs the site smoke tests automatically).
+- The portal loads and the sign-in screen renders: https://portal.test.numun.org
+- The API health endpoint responds: `curl https://api.test.numun.org/v1/health` → 200
+- After an API or auth change, run the end-to-end auth check: `AWS_PROFILE=numun-prod ADMIN_EMAIL=you@example.com scripts/verify-deploy.sh test`
 - The Sentry dashboard shows no new error spikes.
 - The CloudWatch billing alarm hasn't fired.
 
@@ -367,46 +375,41 @@ After deployment, verify:
 
 ## 9. VS Code setup
 
-### 9.1 Required extensions
+### 9.1 Recommended extensions
 
-The repo includes a `.vscode/extensions.json` recommending:
+[.vscode/extensions.json](./.vscode/extensions.json) recommends:
 
 - **Go** (`golang.go`)
 - **Astro** (`astro-build.astro-vscode`)
 - **Tailwind CSS IntelliSense** (`bradlc.vscode-tailwindcss`)
-- **Solid JS Snippets** (`abdulkadir-bayrak.solidjs-snippets`)
 - **Buf** (`bufbuild.vscode-buf`)
 - **ESLint** (`dbaeumer.vscode-eslint`)
 - **Prettier** (`esbenp.prettier-vscode`)
-- **Even Better TOML** (`tamasfe.even-better-toml`)
-- **AWS Toolkit** (`amazonwebservices.aws-toolkit-vscode`) — useful for SAM debugging
-- **DynamoDB Workbench** (optional, for browsing DynamoDB Local)
-- **Sentry** (`sentry.sentry-vscode`) — optional, links errors to source
+- **EditorConfig** (`editorconfig.editorconfig`) — applies `.editorconfig`
+- **Playwright Test** (`ms-playwright.playwright`) — run/debug `/e2e` specs from the editor
+- **Vitest** (`vitest.explorer`)
+- **AWS Toolkit** (`amazonwebservices.aws-toolkit-vscode`) — CloudFormation/SAM template support, AWS resource browsing
 
 When you open the repo, VS Code prompts to install recommended extensions; accept.
 
 ### 9.2 Workspace settings
 
-`.vscode/settings.json` sets:
+[.vscode/settings.json](./.vscode/settings.json) sets:
 
-- `editor.formatOnSave: true`
-- `editor.defaultFormatter: esbenp.prettier-vscode` for TS/JS/JSON
-- Go formatter: `gofmt` on save, `goimports` for import organization
+- Format on save, with Prettier as the default formatter (it only formats when it finds the repo's Prettier config, and honours `.prettierignore`)
+- Go: the Go extension's formatter (`gofmt` via gopls) and organize-imports on save
+- Protobuf: Buf as the formatter
 - ESLint auto-fix on save
-- Hide generated directories (`/api/internal/gen/`, `/portal/src/gen/`) from the file tree
-- Tailwind class detection in Astro, TS, TSX files
+- `*.css` treated as Tailwind CSS (Tailwind v4 config lives in CSS — `@numun/tailwind-tokens`)
+- Generated directories (`/api/internal/gen/`, `/portal/src/gen/`) hidden from the file tree and search; build output and Playwright reports excluded from search
 
 ### 9.3 Debugger configurations
 
-`.vscode/launch.json` includes:
+[.vscode/launch.json](./.vscode/launch.json) includes:
 
-- **Debug API (Go, attach to SAM Local)** — attaches to the SAM Local Lambda process for breakpoint debugging.
-- **Debug portal tests (Vitest)** — runs the current test file in inspect mode.
-- **Debug Go tests** — debugs a single Go test under cursor.
-
-### 9.4 Multi-root workspace
-
-The repo includes a `numun.code-workspace` file that opens the monorepo with three roots (`/site`, `/portal`, `/api`) so VS Code's language servers operate per-root. Open via `File > Open Workspace from File > numun.code-workspace`.
+- **Debug API (Go, local HTTP :3000)** — runs `cmd/api` under Delve exactly as `make dev-api` does (same `scripts/dev.env`; `.env.local` overrides aren't applied), against the `make dev` containers. Stop `make dev-api` first (same port); the portal dev server proxies to it as usual.
+- **Debug Go tests (current package)** — debugs the tests in the open file's package, with DynamoDB Local/LocalStack endpoints set. The Go extension's "debug test" CodeLens is handier for a single test.
+- **Debug portal tests (Vitest, current file)** — runs the open test file under the Node debugger.
 
 ---
 
@@ -416,7 +419,7 @@ The repo includes a `numun.code-workspace` file that opens the monorepo with thr
 
 1. Edit the appropriate `.proto` file under `/api/proto/numun/v1/`.
 2. Add `protovalidate` annotations on every input field that has rules.
-3. `buf generate api/proto` and commit the regenerated files.
+3. `make proto` and commit the regenerated files.
 4. Implement the handler under `/api/internal/handlers/`.
 5. Wire the handler into the Connect router in `/api/cmd/api/main.go`.
 6. Add the RPC to the role matrix in [API.md §9.2](./docs/API.md).
@@ -428,14 +431,14 @@ The repo includes a `numun.code-workspace` file that opens the monorepo with thr
 1. Update [DATA_MODEL.md](./docs/DATA_MODEL.md) §2 with the entity definition, §4 with the PK/SK pattern, §8 decisions log with the rationale.
 2. Add a Go struct in `/api/internal/domain/` reflecting the entity.
 3. Add a repository file in `/api/internal/store/<entity>.go` with the access methods you need.
-4. Add unit tests for the repository against DynamoDB Local.
+4. Add tests for the repository against DynamoDB Local (run with `make integration-tests`).
 
 ### 10.3 Add a new email template
 
 1. Create `/api/templates/email/<kind>.html.tmpl` and `<kind>.txt.tmpl`.
 2. Add the kind enum to [EMAIL.md §3.4](./docs/subsystems/EMAIL.md) with the required `Vars` keys.
 3. Add a test in `/api/internal/email/templates_test.go` that renders the template against a sample `Vars` and asserts the output.
-4. Wire a call to `email.Send(ctx, req)` from the appropriate handler.
+4. Wire a call to the email client's `Send(ctx, req)` (or the queued path for bulk sends) from the appropriate handler.
 
 ### 10.4 Add a new CMS collection
 
@@ -447,8 +450,9 @@ The repo includes a `numun.code-workspace` file that opens the monorepo with thr
 ### 10.5 Add a new GitHub Actions workflow step
 
 1. Edit the workflow YAML under `.github/workflows/`.
-2. If the step needs AWS access, add the necessary action to the OIDC role policy under `/infra/`.
-3. Push and observe in the Actions tab.
+2. If the step needs AWS access, add the necessary action to the OIDC role policy in `/infra/bootstrap/oidc-roles.yaml` (deployed manually — see [fresh-environment-deploy.md](./docs/runbooks/fresh-environment-deploy.md)).
+3. If the workflow is (or will be) a required check, don't filter it with `on.paths` — detect changes in a step and skip the work instead, so the check always reports.
+4. Push and observe in the Actions tab.
 
 ### 10.6 Bump a dependency
 
@@ -468,16 +472,18 @@ The repo includes a `numun.code-workspace` file that opens the monorepo with thr
 
 ### `buf generate` fails
 
+- Run it via `make proto` (from `api/proto`, where `buf.yaml` / `buf.gen.yaml` live); running `buf generate` from the repo root writes to the wrong paths.
 - Confirm `buf --version` is recent.
 - Check `buf.gen.yaml` plugin versions; pinned plugin images live in the Buf Schema Registry.
 
 ### Tests pass locally, fail in CI
 
-- Check that you committed regenerated `*_pb.go` and `*connect.go` files.
-- Check the Node version in CI matches `.nvmrc` (24.16.0).
+- Check that you committed regenerated `*_pb.go` / `*connect.go` and `portal/src/gen/` files.
+- Integration tests and Playwright share the `numun-test` table; a test that relies on leftover local data passes locally and fails on CI's fresh table.
+- Check the Node version in CI matches `.node-version` (26.15.0).
 - LocalStack version drift can cause integration-test differences; pin via Docker Compose.
 
-### A deploy to prod broke something
+### A deploy broke something
 
 1. Check Sentry for the new error.
 2. Check CloudWatch logs for the affected Lambda.
@@ -486,21 +492,11 @@ The repo includes a `numun.code-workspace` file that opens the monorepo with thr
 
 ### A Cognito flow doesn't work locally
 
-- The local mirror **does not** stand up Cognito. Use `DEV_BYPASS_AUTH=true` + `X-Dev-User-Id` header for local testing.
-- Test Cognito-mediated flows by deploying to prod (no staging) and using your own admin account.
+- The local mirror **does not** stand up Cognito. Use `DEV_BYPASS_AUTH=true` + `DEV_MODE=true` and the `X-Dev-User-Id` header for local testing.
+- To exercise the real sign-in / sign-up / reset screens, use the e2e fake Cognito (`make e2e`, §5.3).
+- For the real Cognito, test against the `test` environment with your own account; `scripts/verify-deploy.sh test` checks the full auth round-trip.
 
 ### Sentry shows an unfamiliar error
 
 - Cross-reference with the recent deploy hash.
 - If the error references a refresh token or session, **do not** include the raw value in any ticket — it's redacted from Sentry by design ([SECURITY.md §5.4](./docs/SECURITY.md)).
-
----
-
-## 12. Getting help
-
-- **Architectural questions:** start with the relevant design doc, then ask in the team channel.
-- **Cost or AWS-specific questions:** [INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md).
-- **Security concerns or suspected incidents:** [SECURITY.md §7](./docs/SECURITY.md), runbooks under `/docs/runbooks/`.
-- **Anything user-facing:** [PROCEDURES.md](./PROCEDURES.md) and [PROCEDURES_ADMIN.md](./PROCEDURES_ADMIN.md).
-
-When in doubt, ask. Better than building something the design didn't intend.

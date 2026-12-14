@@ -3,6 +3,9 @@ SHELL := /bin/bash
 
 DEV_CONTAINER_NAMES := numun-ddb-local numun-ddb-init numun-localstack numun-mailpit
 
+# Exports scripts/dev.env, then the optional gitignored /.env.local overrides.
+DEV_ENV = set -a; . $(CURDIR)/scripts/dev.env; if [ -f $(CURDIR)/.env.local ]; then . $(CURDIR)/.env.local; fi; set +a
+
 # ── Help ──────────────────────────────────────────────────────────────────────
 
 help: ## Show this help.
@@ -19,7 +22,7 @@ dev: ## Bring up the local prod-mirror containers (DDB Local, LocalStack, Mailpi
 	@$(MAKE) reset
 	@echo ""
 	@echo "Local infra is up. In separate terminals run:"
-	@echo "    make dev-api      # SAM Local API Gateway + Go Lambdalith at :3000"
+	@echo "    make dev-api      # Go API at :3000 (proxied by the portal dev server)"
 	@echo "    make dev-portal   # Vite dev server at :5173"
 	@echo "    make dev-site     # Astro dev server at :4321"
 	@echo ""
@@ -30,18 +33,12 @@ dev: ## Bring up the local prod-mirror containers (DDB Local, LocalStack, Mailpi
 dev-down: ## Tear down the local containers.
 	docker compose down
 
-dev-api: ## Start SAM Local API Gateway against the Go Lambdalith.
-	cd api && sam local start-api --template ../infra/template.yaml --port 3000 --env-vars ../scripts/sam-env-vars.json
+# Built then exec'd (not `go run`) so api-restart can find and stop the process.
+dev-api: ## Run the Go API as a plain HTTP server on :3000 against the local containers.
+	cd api && $(DEV_ENV) && go build -o bin/dev-api ./cmd/api && exec bin/dev-api
 
 dev-worker: ## Run the email worker against LocalStack SQS, delivering to Mailpit (:8025).
-	cd api && DEV_MODE=true AWS_REGION=us-east-2 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local \
-		AWS_ENDPOINT_URL=http://localhost:4566 AWS_ENDPOINT_URL_DYNAMODB=http://localhost:8000 \
-		DDB_TABLE_NAME=numun-test DEV_SMTP_ADDR=localhost:1025 \
-		EMAIL_QUEUE_URL=http://localhost:4566/000000000000/numun-test-email-send \
-		EMAIL_SENDER_TRANSACTIONAL=noreply@mail.test.numun.org EMAIL_SENDER_ANNOUNCEMENTS=announcements@mail.test.numun.org \
-		EMAIL_UNSUBSCRIBE_BASE_URL=http://localhost:3000/v1/email/unsubscribe EMAIL_UNSUBSCRIBE_SECRET=dev-unsubscribe-secret-not-for-prod \
-		PORTAL_BASE_URL=http://localhost:5173 ASSETS_BASE_URL=http://localhost:4566/numun-test-assets \
-		go run ./cmd/email-worker -local
+	cd api && $(DEV_ENV) && go run ./cmd/email-worker -local
 
 dev-portal: ## Start the portal Vite dev server.
 	cd portal && pnpm dev
@@ -49,8 +46,9 @@ dev-portal: ## Start the portal Vite dev server.
 dev-site: ## Start the Astro dev server.
 	cd site && pnpm dev
 
-api-restart: ## Restart SAM Local (use after editing /api code).
-	@pkill -f "sam local start-api" || true
+# The [b] keeps pkill's pattern from matching this recipe's own shell.
+api-restart: ## Rebuild + restart the dev API (use after editing /api code).
+	@pkill -f "[b]in/dev-api" || true
 	$(MAKE) dev-api
 
 reset: ## Drop + recreate the DynamoDB Local table and LocalStack resources.

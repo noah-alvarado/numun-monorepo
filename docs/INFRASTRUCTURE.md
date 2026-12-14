@@ -167,7 +167,7 @@ Per PROJECT.md, there is no staging environment, so developers must be able to s
 
 - **DynamoDB:** `amazon/dynamodb-local` Docker image.
 - **S3:** `localstack/localstack` (free community edition covers S3).
-- **Lambda + API Gateway:** **AWS SAM CLI** (`sam local start-api`) — runs handlers in a local Lambda-like container.
+- **Lambda + API Gateway:** the same Go binary runs as a plain HTTP server (`LOCAL_HTTP=true`, `make dev-api`) instead of behind the Lambda adapter; the portal's Vite dev server proxies API paths to it, standing in for API Gateway + CloudFront. *(Originally SAM Local; dropped because SAM Local only injects env vars the prod template declares and applies the prod CORS origin, so the dev settings never reached the function. The Playwright suite runs the API the same way.)*
 - **SES:** stubbed; outbound emails written to a local maildir or a service like MailHog.
 - **Glue:** a `docker-compose.yml` + a `Makefile` target (e.g., `make dev`) brings up the full stack in one command. **This is a hard requirement, not optional**, because there is no shared staging environment.
 
