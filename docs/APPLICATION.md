@@ -217,7 +217,7 @@ func main() {
 | Backend style | Lambdalith with `net/http.ServeMux` | Simpler ops, idiomatic Go |
 | AWS SDK | aws-sdk-go-v2 directly | No wrapper deps |
 | Auth | Amazon Cognito + custom UI in SolidJS | Free at scale; future SSO via identity providers |
-| IaC | AWS SAM | Best fit for serverless; matches local dev story |
+| IaC | AWS SAM | Best fit for serverless; `sam build` packages the Go Lambdas |
 | CI/CD | GitHub Actions, OIDC, trunk-based, no PR previews | Free, simple |
 | Package manager | pnpm | Fast, monorepo-friendly |
 | Node | 26.15.0 (`.node-version`) | Pinned |
