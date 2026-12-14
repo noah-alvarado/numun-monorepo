@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	v1 "github.com/numun/numun/api/internal/gen/numun/v1"
 )
@@ -118,20 +117,6 @@ func summarize(rows []*v1.PreviewRow, ignoredColumns []string) *v1.PreviewSummar
 		} else {
 			s.ErrorCount++
 		}
-	}
-	return s
-}
-
-// errMsg returns the human-readable portion of a wrapped ErrInvalidArgument
-// (everything after the ": " separator). Used by tests.
-func errMsg(err error) string {
-	if err == nil {
-		return ""
-	}
-	const sep = ": "
-	s := err.Error()
-	if i := strings.Index(s, sep); i >= 0 {
-		return s[i+len(sep):]
 	}
 	return s
 }

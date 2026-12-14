@@ -245,14 +245,14 @@ There are no pixel-diff (`toHaveScreenshot`) assertions yet; their baselines wou
 ### 5.4 Linting & typecheck
 
 ```bash
-make lint        # gofmt + go vet, ESLint / astro check, buf lint + buf breaking
+make lint        # gofmt + go vet + staticcheck, ESLint / astro check, buf lint + buf breaking
 make typecheck   # tsc / astro check + go build
 pnpm run format:check
 bash scripts/check-scope-helpers.sh   # every mutating handler calls mustHaveScopeOn*
 cd api && govulncheck ./...
 ```
 
-CI runs the same checks (plus `pnpm audit --audit-level=high --prod`) and they **block merge** on failure. `buf breaking` is currently advisory (`|| true`) in both CI and `make lint-proto`.
+CI runs the same checks (plus `pnpm audit --audit-level=high --prod`) and they **block merge** on failure. CI's `buf breaking` compares a PR against its base commit; `make lint-proto` compares against your local `main`.
 
 ### 5.5 Email template tests
 
@@ -269,7 +269,7 @@ cd api && go test ./internal/email/...
 [API.md](./docs/API.md) defines the contract. The workflow for changing it:
 
 1. **Edit a `.proto` file** under `/api/proto/numun/v1/`.
-2. **Run `make lint-proto`** — `buf lint` plus `buf breaking` against `main` (run from `api/proto`, where `buf.yaml` lives). `buf breaking` is advisory in the Makefile and CI, so read its output.
+2. **Run `make lint-proto`** — `buf lint` plus `buf breaking` against `main` (run from `api/proto`, where `buf.yaml` lives). Both block merge in CI.
 3. If you intend a breaking change, you need a new package version (`numun.v2`) — see [API.md §13](./docs/API.md). Within `v1`, only additive changes (new fields, new RPCs).
 4. **Run `make proto`** — regenerates Go server stubs under `/api/internal/gen/` and TS client code under `/portal/src/gen/`.
 5. **Commit the generated files** alongside your `.proto` change.

@@ -42,7 +42,10 @@ jobs:
         run: buf lint
         working-directory: api/proto
       - name: buf breaking
-        run: buf breaking --against ".git#branch=main,subdir=api/proto" || true
+        # PRs compare against their base commit, pushes to main against the previous main.
+        env:
+          AGAINST: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: buf breaking --against "../../.git#ref=${AGAINST},subdir=api/proto"
         working-directory: api/proto
 
   go:
@@ -59,6 +62,8 @@ jobs:
           cache-dependency-path: api/go.sum
       - run: gofmt -l . | (! grep .)
       - run: go vet ./...
+      # Same pinned version as `make lint-go`.
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go build ./...
       - name: scope-helper lint
         run: bash ../scripts/check-scope-helpers.sh

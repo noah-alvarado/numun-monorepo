@@ -13,7 +13,6 @@ package cms
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/base64"
@@ -412,16 +411,4 @@ func (c *Client) signAppJWT() (string, error) {
 	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	return tok.SignedString(c.privateKey)
-}
-
-// nopCloser is used by tests that want to call do() against a static response.
-type nopCloser struct{ io.Reader }
-
-func (nopCloser) Close() error { return nil }
-
-// randomBytes is exposed so tests can deterministically reseed.
-var randomBytes = func(n int) []byte {
-	b := make([]byte, n)
-	_, _ = rand.Read(b)
-	return b
 }

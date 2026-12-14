@@ -53,9 +53,6 @@ func startTestServer(t *testing.T, h http.Handler) (host string, port string, ip
 // the dialer is steered to a separate per-test mux below.
 var publicIP = net.IPv4(198, 51, 100, 1)
 
-// loopback returns the IPv4 loopback used by httptest.
-var loopback = net.IPv4(127, 0, 0, 1)
-
 func TestAllowsExactHostAndDialsResolvedIP(t *testing.T) {
 	t.Parallel()
 	// httptest binds on 127.0.0.1. We allow docs.google.com in the allowlist

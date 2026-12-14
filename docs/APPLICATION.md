@@ -198,7 +198,7 @@ func main() {
 | Prettier | Defaults only. No `.prettierrc` overrides unless we hit a real problem. |
 | TypeScript | `strict: true`; otherwise tsconfig defaults. |
 | Tailwind | One shared `tailwind.config.js` exporting Northwestern brand tokens; consumed by both `/site` and `/portal`. |
-| Go | `gofmt` + `go vet`; no `golangci-lint` config in v1 unless needed. |
+| Go | `gofmt` + `go vet` + `staticcheck`; no `golangci-lint` config in v1 unless needed. |
 | Husky / pre-commit hooks | **None.** CI is the single source of truth for quality gates. |
 
 ---

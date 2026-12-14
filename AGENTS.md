@@ -54,7 +54,7 @@ Use `pnpm`!
 
 ## Architecture you can't see by reading one file
 
-**Lambdalith + Connect/Protobuf.** The portal does not talk to a REST API. `/api/proto/numun/v1/*.proto` is the contract; `buf generate` emits Go server stubs into `/api/internal/gen/` and TS clients into `/portal/src/gen/`. Both generated trees are committed. When changing the contract: edit `.proto` → `buf lint` → `buf breaking --against ".git#branch=main"` → `buf generate` → commit generated files alongside the proto change. Only additive changes within `numun.v1`; breaking changes require a new package version.
+**Lambdalith + Connect/Protobuf.** The portal does not talk to a REST API. `/api/proto/numun/v1/*.proto` is the contract; `buf generate` emits Go server stubs into `/api/internal/gen/` and TS clients into `/portal/src/gen/`. Both generated trees are committed. When changing the contract: edit `.proto` → `make lint-proto` (`buf lint` + `buf breaking` against `main`) → `buf generate` → commit generated files alongside the proto change. Only additive changes within `numun.v1`; breaking changes require a new package version.
 
 **Single-table DynamoDB.** One table (`numun-${env}`) with PK/SK + GSI1 + GSI2. Entity definitions and access patterns live in `docs/DATA_MODEL.md`; repositories under `/api/internal/store/` are the only layer that touches DDB. Optimistic locking is centralized there. `DDB_TABLE_NAME` is required at boot (no default).
 

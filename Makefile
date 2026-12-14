@@ -97,13 +97,14 @@ lint: lint-go lint-js lint-proto ## Run all linters.
 lint-go:
 	cd api && gofmt -l . | (! grep .) || (echo "gofmt issues above" && exit 1)
 	cd api && go vet ./...
+	cd api && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
 lint-js:
 	pnpm -r --if-present run lint
 
 lint-proto:
 	cd api/proto && buf lint
-	cd api/proto && buf breaking --against ".git#branch=main,subdir=api/proto" || true
+	cd api/proto && buf breaking --against "../../.git#branch=main,subdir=api/proto"
 
 typecheck: ## Typecheck TS packages and `go build` the API.
 	pnpm -r --if-present run typecheck

@@ -167,14 +167,7 @@ func newWorkingState(in Inputs) (*workingState, error) {
 		if s.positionRemaining[pa.PositionID] <= 0 {
 			return nil, &ProposeError{Phase: "setup", Message: fmt.Sprintf("pinned assignment exceeds capacity of position %q", pa.PositionID)}
 		}
-		s.applyAssignment(ProposedAssignment{
-			DelegateID:   pa.DelegateID,
-			PositionID:   pa.PositionID,
-			CommitteeID:  pa.CommitteeID,
-			DelegationID: pa.DelegationID,
-			Score:        pa.Score,
-			Reason:       pa.Reason,
-		})
+		s.applyAssignment(ProposedAssignment(pa))
 		s.pinnedPosition[pa.PositionID] = true
 		s.pinnedDelegate[pa.DelegateID] = true
 	}
