@@ -1,14 +1,28 @@
 name: deploy infra
 
-# Deploys the base infrastructure stacks (base-data, base-cdn, billing-alarm).
-# Manual-only — these change rarely and shouldn't auto-deploy on every push.
+# Deploys the base infrastructure stacks (base-data, base-cdn, billing-alarm)
+# to test on merges that touch them, or by hand. A push deploys all three:
+# unchanged stacks are no-op change sets, and a queued run can't drop a stack
+# whose change only an earlier, superseded run would have picked up.
 #
-# Updates to `infra/bootstrap/oidc-roles.yaml` are NOT covered by this
-# workflow yet; they remain a break-glass step until the deploy-infra role
-# itself has the IAM-self-modify permissions needed. See M14 follow-ups
-# in IMPLEMENTATION_PLAN.md.
+# The deploy-infra role can't create or delete the DynamoDB table, S3 buckets
+# or Cognito user pool/client, so a change that would replace or delete one
+# fails and rolls back; those need break-glass. The table and pool also have
+# deletion protection on.
+#
+# `infra/bootstrap/oidc-roles.yaml` stays a break-glass step: whoever can
+# deploy it is account admin (SECURITY.md §3.2.1).
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/base-data/**"
+      - "infra/base-cdn/**"
+      - "infra/billing-alarm/**"
+      - "infra/envs/**"
+      - "scripts/load-env.sh"
+      - ".github/workflows/infra.yml"
   workflow_dispatch:
     inputs:
       environment:
@@ -36,13 +50,14 @@ concurrency:
   group: deploy-infra
   cancel-in-progress: false
 
+env:
+  ENV: ${{ inputs.environment || 'test' }}
+
 jobs:
   base-data:
-    if: ${{ inputs.stack == 'all' || inputs.stack == 'base-data' }}
+    if: ${{ github.event_name == 'push' || inputs.stack == 'all' || inputs.stack == 'base-data' }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'test' }}
-    env:
-      ENV: ${{ inputs.environment || 'test' }}
     steps:
       - uses: actions/checkout@v4
       - name: load env config
@@ -51,20 +66,16 @@ jobs:
         run: |
           echo "DEPLOY_ROLE_INFRA_ARN=arn:aws:iam::${AWS_ACCOUNT_ID}:role/numun-${ENV_NAME}-deploy-infra" >> "$GITHUB_ENV"
           echo "STACK_NAME=numun-${ENV_NAME}-base-data" >> "$GITHUB_ENV"
-      - uses: aws-actions/setup-sam@v2
-        with:
-          use-installer: true
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.DEPLOY_ROLE_INFRA_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: deploy
-        working-directory: infra/base-data
         run: |
           aws cloudformation deploy \
             --stack-name "$STACK_NAME" \
             --region "$AWS_REGION" \
-            --template-file template.yaml \
+            --template-file infra/base-data/template.yaml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
@@ -75,12 +86,11 @@ jobs:
               "CognitoEmailSender=$COGNITO_EMAIL_SENDER"
 
   base-cdn:
-    if: ${{ inputs.stack == 'all' || inputs.stack == 'base-cdn' }}
     needs: [base-data]
+    # !cancelled(): still runs when base-data was skipped (stack=base-cdn).
+    if: ${{ !cancelled() && needs.base-data.result != 'failure' && (github.event_name == 'push' || inputs.stack == 'all' || inputs.stack == 'base-cdn') }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'test' }}
-    env:
-      ENV: ${{ inputs.environment || 'test' }}
     steps:
       - uses: actions/checkout@v4
       - name: load env config
@@ -89,20 +99,16 @@ jobs:
         run: |
           echo "DEPLOY_ROLE_INFRA_ARN=arn:aws:iam::${AWS_ACCOUNT_ID}:role/numun-${ENV_NAME}-deploy-infra" >> "$GITHUB_ENV"
           echo "STACK_NAME=numun-${ENV_NAME}-base-cdn" >> "$GITHUB_ENV"
-      - uses: aws-actions/setup-sam@v2
-        with:
-          use-installer: true
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.DEPLOY_ROLE_INFRA_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: deploy
-        working-directory: infra/base-cdn
         run: |
           aws cloudformation deploy \
             --stack-name "$STACK_NAME" \
             --region "$AWS_REGION" \
-            --template-file template.yaml \
+            --template-file infra/base-cdn/template.yaml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
@@ -114,11 +120,10 @@ jobs:
               "PreviewCertificateArn=$PREVIEW_CERTIFICATE_ARN"
 
   billing-alarm:
-    if: ${{ inputs.stack == 'all' || inputs.stack == 'billing-alarm' }}
+    if: ${{ github.event_name == 'push' || inputs.stack == 'all' || inputs.stack == 'billing-alarm' }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'test' }}
     env:
-      ENV: ${{ inputs.environment || 'test' }}
       # us-east-1 is non-negotiable: CloudWatch billing metrics only exist
       # in us-east-1, so the billing alarm stack must deploy there
       # regardless of the env YAML's AWS_REGION.
@@ -136,12 +141,11 @@ jobs:
           role-to-assume: ${{ env.DEPLOY_ROLE_INFRA_ARN }}
           aws-region: ${{ env.BILLING_ALARM_REGION }}
       - name: deploy
-        working-directory: infra/billing-alarm
         run: |
           aws cloudformation deploy \
             --stack-name "$STACK_NAME" \
             --region "$BILLING_ALARM_REGION" \
-            --template-file us-east-1.yaml \
+            --template-file infra/billing-alarm/us-east-1.yaml \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
               "Env=$ENV" \

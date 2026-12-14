@@ -637,11 +637,11 @@ Resources:
             Version: "2012-10-17"
             Statement:
               # CloudFormation operations on the three infra stacks (any region).
+              # No DeleteStack: tearing a base stack down is a break-glass step.
               - Effect: Allow
                 Action:
                   - cloudformation:CreateStack
                   - cloudformation:UpdateStack
-                  - cloudformation:DeleteStack
                   - cloudformation:DescribeStacks
                   - cloudformation:DescribeStackEvents
                   - cloudformation:DescribeStackResources
@@ -659,12 +659,13 @@ Resources:
                   - !Sub "arn:aws:cloudformation:*:${AWS::AccountId}:stack/numun-${Env}-base-data/*"
                   - !Sub "arn:aws:cloudformation:*:${AWS::AccountId}:stack/numun-${Env}-base-cdn/*"
                   - !Sub "arn:aws:cloudformation:*:${AWS::AccountId}:stack/numun-${Env}-billing-alarm/*"
-              # S3 buckets created/managed by base-data (DDB exports use the
-              # numun-${Env}-* prefix; OAC bucket policies are on the same).
+              # S3 buckets managed by base-data and base-cdn. No Create/Delete:
+              # with UpdateReplacePolicy/DeletionPolicy Retain, a template
+              # change that would replace or drop a bucket fails instead. New
+              # buckets (fresh env, new feature) go in under break-glass; the
+              # same holds for the DDB table and Cognito pool/client below.
               - Effect: Allow
                 Action:
-                  - s3:CreateBucket
-                  - s3:DeleteBucket
                   - s3:PutBucketPolicy
                   - s3:DeleteBucketPolicy
                   - s3:GetBucketPolicy
@@ -687,8 +688,6 @@ Resources:
               # DynamoDB single-table.
               - Effect: Allow
                 Action:
-                  - dynamodb:CreateTable
-                  - dynamodb:DeleteTable
                   - dynamodb:DescribeTable
                   - dynamodb:UpdateTable
                   - dynamodb:UpdateTimeToLive
@@ -703,12 +702,8 @@ Resources:
               # Cognito user pool + client.
               - Effect: Allow
                 Action:
-                  - cognito-idp:CreateUserPool
-                  - cognito-idp:DeleteUserPool
                   - cognito-idp:DescribeUserPool
                   - cognito-idp:UpdateUserPool
-                  - cognito-idp:CreateUserPoolClient
-                  - cognito-idp:DeleteUserPoolClient
                   - cognito-idp:DescribeUserPoolClient
                   - cognito-idp:UpdateUserPoolClient
                   - cognito-idp:TagResource

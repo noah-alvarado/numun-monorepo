@@ -141,7 +141,12 @@ shared buckets — substitute accordingly during the M2.7 cutover.)
 
 ### T5. Delete the DDB table
 
+The table has deletion protection on; turn it off first.
+
 ```bash
+aws dynamodb update-table \
+  --profile "$AWS_PROFILE" --region "$AWS_REGION" \
+  --table-name "numun-${OLD_ENV}" --no-deletion-protection-enabled
 aws dynamodb delete-table \
   --profile "$AWS_PROFILE" --region "$AWS_REGION" \
   --table-name "numun-${OLD_ENV}"
@@ -149,8 +154,11 @@ aws dynamodb delete-table \
 
 ### T6. Delete the base-data stack
 
-With S3 + DDB already gone, base-data drops only Cognito, SSM,
-SNS, and alarms:
+With S3 + DDB already gone, base-data drops only SSM, SNS, and alarms.
+The user pool is `DeletionPolicy: Retain` with deletion protection on, so it
+outlives the stack; delete it afterwards if it isn't needed (pass
+`--deletion-protection INACTIVE` to `update-user-pool`, then
+`delete-user-pool`):
 
 ```bash
 aws cloudformation delete-stack --stack-name "numun-${OLD_ENV}-base-data" \
@@ -276,8 +284,9 @@ describe-stacks` (see `scripts/load-stack-outputs.sh`).
 
 ### R5. Deploy base-data (under break-glass)
 
-There is no CI workflow for base-data (it's deployed rarely; the
-deploy-api role doesn't carry permissions for Cognito/DDB/S3 creation).
+CI's deploy-infra role (`infra.yml`) updates base-data and base-cdn but
+can't create the table, buckets or user pool, so their first deploy runs
+here.
 
 Cognito mail starts on the default sender (`COGNITO_EMAIL_SENDER: cognito`);
 switch to SES after sandbox exit per
