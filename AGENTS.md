@@ -46,7 +46,7 @@ Targeted equivalents:
 - One workspace lint/typecheck: `pnpm --filter portal run lint` / `pnpm --filter site run typecheck`
 - Post-deploy smoke: `scripts/verify-deploy.sh` (parameterized per env)
 
-Node is pinned to the version in `.nvmrc`.
+Node is pinned to the version in `.node-version`.
 
 Go to the version in `api/go.mod`.
 

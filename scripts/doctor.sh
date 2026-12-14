@@ -53,14 +53,14 @@ check "buf"           "buf"           "buf --version"
 check "golangci-lint" "golangci-lint" "golangci-lint --version | head -n1"
 check "govulncheck"   "govulncheck"   "govulncheck -version 2>&1 | head -n1"
 
-# Pinned-version checks. .nvmrc names the minimum supported Node;
+# Pinned-version checks. .node-version names the minimum supported Node;
 # newer minor/patch releases are accepted.
 if command -v node >/dev/null 2>&1; then
-  expected=$(cat .nvmrc)
+  expected=$(cat .node-version)
   actual=$(node --version | sed 's/^v//')
   lowest=$(printf '%s\n%s\n' "$expected" "$actual" | sort -V | head -n1)
   if [ "$lowest" != "$expected" ]; then
-    printf "  ${WARN} node too old: need >=%s, got %s (see .nvmrc)\n" "$expected" "$actual"
+    printf "  ${WARN} node too old: need >=%s, got %s (see .node-version)\n" "$expected" "$actual"
     errors=$((errors+1))
   fi
 fi
@@ -78,7 +78,7 @@ if command -v go >/dev/null 2>&1; then
 fi
 
 # package.json's `packageManager` field names the pinned pnpm version
-# (corepack reads this). Newer releases are accepted.
+# (pnpm/action-setup reads this in CI). Newer releases are accepted.
 if command -v pnpm >/dev/null 2>&1; then
   expected=$(sed -nE 's/.*"packageManager": *"pnpm@([^"]+)".*/\1/p' package.json | head -n1)
   actual=$(pnpm --version)

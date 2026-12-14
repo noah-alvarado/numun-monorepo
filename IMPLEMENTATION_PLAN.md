@@ -12,7 +12,7 @@ Standing up the `prod` environment is tracked separately in [PROD_PLAN.md](./PRO
 
 ## Recommended starting milestone
 
-**Start with M0 — Foundation.** The single biggest dependency in the whole plan is `make dev`. Until that runs, every later milestone is paying a slow inner-loop tax. M0 is also the safest place to discover and surface tool-version friction (Node 24.24.0, Go ≥1.22, SAM CLI, Buf, Docker) before they affect a feature deliverable.
+**Start with M0 — Foundation.** The single biggest dependency in the whole plan is `make dev`. Until that runs, every later milestone is paying a slow inner-loop tax. M0 is also the safest place to discover and surface tool-version friction (Node 26.15.0, Go 1.27.5, SAM CLI, Buf, Docker) before they affect a feature deliverable.
 
 ---
 
@@ -23,7 +23,7 @@ Standing up the `prod` environment is tracked separately in [PROD_PLAN.md](./PRO
 Goal: `make dev` brings up the empty stack; CI runs lint/typecheck on hello-world code.
 
 - Repo skeleton matching APPLICATION.md §1: `/site`, `/portal`, `/api`, `/cms`, `/content`, `/infra`, `/.github/workflows`, `/docs`, `/docs/runbooks`.
-- Toolchain pins: `.nvmrc` (`24.24.0`), `pnpm-workspace.yaml`, `/api/go.mod` (Go ≥1.22), root `Makefile`, root `.editorconfig`, `.gitignore`.
+- Toolchain pins: `.node-version` (`26.15.0`), `pnpm-workspace.yaml`, `/api/go.mod` (Go 1.27.5), root `Makefile`, root `.editorconfig`, `.gitignore`.
 - Buf workspace under `/api/proto/numun/v1/` with `buf.yaml`, `buf.gen.yaml`, and one stub `health.proto` to prove the Go + TS codegen pipeline. Generated code committed under `/api/internal/gen/` and `/portal/src/gen/`.
 - `/api/cmd/api/main.go` hello-world Lambdalith using `net/http.ServeMux` + `aws-lambda-go-api-proxy/httpadapter` + `connect-go`. Single `HealthService.Check` RPC plus a plain `GET /v1/health` for non-Connect readers.
 - `/portal/` Vite + SolidJS + Tailwind skeleton showing one page that calls the generated `HealthService` client.

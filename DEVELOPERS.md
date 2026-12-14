@@ -106,8 +106,8 @@ Install once:
 
 | Tool | Version | How |
 |---|---|---|
-| Node.js | **24.24.0** (pinned in `.nvmrc`) | `fnm install` from repo root |
-| pnpm | as pinned in `package.json` `packageManager` | `corepack enable` (auto-activates the pinned version) |
+| Node.js | **26.15.0** (pinned in `.node-version`) | `fnm install` from repo root |
+| pnpm | as pinned in `package.json` `packageManager` | `curl -fsSL https://get.pnpm.io/install.sh \| sh -` (Node 26 ships no corepack); if older than the pin, `pnpm self-update <version>` |
 | Go | as pinned in `/api/go.mod` | https://go.dev/dl/ |
 | AWS CLI v2 | 2.32+ (for `aws login`) | https://aws.amazon.com/cli/ |
 | AWS SAM CLI | latest | `brew install aws-sam-cli` (macOS) |
@@ -128,7 +128,7 @@ git clone <repo-url> numun-monorepo
 cd numun-monorepo
 
 # Pin Node version
-fnm use   # reads .nvmrc → 24.24.0
+fnm use   # reads .node-version → 26.15.0
 
 # Install JS/TS dependencies across the workspace (also installs the lefthook pre-commit hooks)
 pnpm install
@@ -411,10 +411,6 @@ When you open the repo, VS Code prompts to install recommended extensions; accep
 - **Debug Go tests (current package)** — debugs the tests in the open file's package, with DynamoDB Local/LocalStack endpoints set. The Go extension's "debug test" CodeLens is handier for a single test.
 - **Debug portal tests (Vitest, current file)** — runs the open test file under the Node debugger.
 
-### 9.4 Multi-root workspace
-
-[numun.code-workspace](./numun.code-workspace) opens the repo with separate roots for `api`, `portal`, `site` and `e2e` (plus the repo root for everything else, with those folders hidden so nothing is listed twice), so gopls, ESLint and the TS server each operate per project. Open via `File > Open Workspace from File… > numun.code-workspace`. Its settings mirror `.vscode/settings.json`; keep the two in sync.
-
 ---
 
 ## 10. Common-task recipes
@@ -484,7 +480,7 @@ When you open the repo, VS Code prompts to install recommended extensions; accep
 
 - Check that you committed regenerated `*_pb.go` / `*connect.go` and `portal/src/gen/` files.
 - Integration tests and Playwright share the `numun-test` table; a test that relies on leftover local data passes locally and fails on CI's fresh table.
-- Check the Node version in CI matches `.nvmrc` (24.24.0).
+- Check the Node version in CI matches `.node-version` (26.15.0).
 - LocalStack version drift can cause integration-test differences; pin via Docker Compose.
 
 ### A deploy broke something

@@ -28,7 +28,7 @@ README.md
 `site`, `portal`, and `api` live at the repo root
 
 - **Package manager:** **pnpm** for everything JS/TS (site, portal, cms).
-- **Node version:** pinned to **24.24.0** via `.nvmrc`.
+- **Node version:** pinned to **26.15.0** via `.node-version`.
 - **Go version:** pinned via `go.mod`.
 
 ---
@@ -219,7 +219,7 @@ func main() {
 | IaC | AWS SAM | Best fit for serverless; matches local dev story |
 | CI/CD | GitHub Actions, OIDC, trunk-based, no PR previews | Free, simple |
 | Package manager | pnpm | Fast, monorepo-friendly |
-| Node | 24.24.0 (`.nvmrc`) | Pinned |
+| Node | 26.15.0 (`.node-version`) | Pinned |
 
 ---
 

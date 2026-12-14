@@ -10,7 +10,7 @@ References: [IMPLEMENTATION_PLAN.md](../../IMPLEMENTATION_PLAN.md) M1, [INFRASTR
 - Domain `numun.org` registered at GoDaddy.
 - `numun-break-glass` IAM user created and MFA-enrolled (see `breakglass-access.md`).
 - Repo pushed to GitHub at `<org>/<repo>` and protected `main` branch.
-- Local tools: AWS CLI, SAM CLI, `make`, Go 1.22+ (per `.nvmrc` / `go.mod`).
+- Local tools: AWS CLI, SAM CLI, `make`, Node (per `.node-version`), Go (per `api/go.mod`).
 
 ## Order of operations
 

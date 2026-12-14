@@ -50,7 +50,7 @@ jobs:
           if [ "$FORK" = "true" ]; then
             echo "Fork PRs get no AWS credentials; skipping the preview."
             echo "run=false" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE"...HEAD | grep -Eq '^(site/|content/|packages/tailwind-tokens/|e2e/site/|e2e/fixtures\.ts$|e2e/playwright\.deployed\.config\.ts$|e2e/package\.json$|pnpm-lock\.yaml$|\.nvmrc$|scripts/gh-api-retry\.sh$|\.github/workflows/site-preview\.yml$)'; then
+          elif git diff --name-only "$BASE"...HEAD | grep -Eq '^(site/|content/|packages/tailwind-tokens/|e2e/site/|e2e/fixtures\.ts$|e2e/playwright\.deployed\.config\.ts$|e2e/package\.json$|pnpm-lock\.yaml$|\.node-version$|scripts/gh-api-retry\.sh$|\.github/workflows/site-preview\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "No site changes; skipping the preview."
@@ -101,7 +101,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: .node-version
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - name: build site

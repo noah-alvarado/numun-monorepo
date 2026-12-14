@@ -1,5 +1,4 @@
 {
-  // Keep the editor settings in sync with numun.code-workspace.
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.codeActionsOnSave": {
