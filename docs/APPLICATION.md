@@ -176,7 +176,8 @@ func main() {
 |---|---|---|
 | `.github/workflows/site.yml` | Push to `main` touching `/site/**` or `/content/**` | pnpm install → astro build → `aws s3 sync` to `numun-org-site` → CloudFront invalidate |
 | `.github/workflows/portal.yml` | Push to `main` touching `/portal/**` | pnpm install → vite build → `aws s3 sync` to `numun-org-portal` → CloudFront invalidate |
-| `.github/workflows/api.yml` | Push to `main` touching `/api/**` or `/infra/**` | `go build` (linux/arm64) → `sam deploy` |
+| `.github/workflows/api.yml` | Push to `main` touching `/api/**` or `/infra/api/**` | `go build` (linux/arm64) → `sam deploy` |
+| `.github/workflows/infra.yml` | Push to `main` touching the base stacks under `/infra/**` | `aws cloudformation deploy` per stack; the deploy role can't create or delete stateful resources |
 | `.github/workflows/cms.yml` | Push to `main` touching `/cms/**` | Build → `aws s3 sync` to `numun-org-cms` → invalidate |
 | `.github/workflows/ci.yml` | Pull request | Lint, typecheck, unit tests across all packages. Blocks merge on failure. |
 

@@ -331,7 +331,7 @@ Each merge to `main` triggers a path-filtered workflow that deploys to `test` (e
 | `/portal/**`, `/packages/tailwind-tokens/**` | `.github/workflows/portal.yml` | S3 `numun-${env}-portal` + CloudFront invalidation |
 | `/api/**`, `/infra/api/**` | `.github/workflows/api.yml` | SAM deploy of the `numun-${env}-api` stack |
 | `/cms/**` | `.github/workflows/cms.yml` | S3 `numun-${env}-cms` + invalidation |
-| — (manual only) | `.github/workflows/infra.yml` | `base-data`, `base-cdn`, `billing-alarm` stacks |
+| `/infra/base-data/**`, `/infra/base-cdn/**`, `/infra/billing-alarm/**` | `.github/workflows/infra.yml` | `base-data`, `base-cdn`, `billing-alarm` stacks. The `deploy-infra` role can't create or delete the DynamoDB table, S3 buckets or Cognito user pool/client, so a change that would replace or delete one fails and rolls back; adding one needs break-glass |
 
 All of them also run on changes to `/infra/envs/**` (per-env parameters) and their own workflow file.
 
@@ -342,7 +342,7 @@ No staging environment — see [APPLICATION.md §8](./docs/APPLICATION.md). PRs 
 For emergencies or to deploy from a non-`main` commit, you can:
 
 1. **Re-run the previous successful workflow** from GitHub Actions UI (rolls forward).
-2. **Trigger `workflow_dispatch`** on a deploy workflow, picking the branch/commit, `environment` (`test` or `prod`) and version `bump`. Base stacks (`base-data`, `base-cdn`, `billing-alarm`) deploy only this way, via `infra.yml`.
+2. **Trigger `workflow_dispatch`** on a deploy workflow, picking the branch/commit, `environment` (`test` or `prod`) and version `bump`. `infra.yml` takes a `stack` instead of a `bump`. The bootstrap stack (`infra/bootstrap/oidc-roles.yaml`) has no workflow: it stays a break-glass deploy ([SECURITY.md §3.2.1](./docs/SECURITY.md)).
 3. **Locally as a last resort** (only break-glass admins should do this): sign in with `aws login --profile numun-prod` (or [scripts/aws-break-glass-session.sh](./scripts/aws-break-glass-session.sh) if browser sign-in is unavailable) per [breakglass-access.md](./docs/runbooks/breakglass-access.md), then run the same `sam deploy` the workflow runs, passing every parameter explicitly from `infra/envs/<env>.yaml` — SAM silently reuses a stack's previous value for any parameter you omit.
 
 ### 8.3 Rollback

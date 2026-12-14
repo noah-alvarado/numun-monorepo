@@ -209,6 +209,7 @@ AWS WAF on CloudFront ($5/mo base + per-rule + traffic) is **not enabled in v1**
 | `portal-deploy` | `aws s3 sync` on `numun-org-portal/*`; CloudFront `CreateInvalidation` on the portal distribution |
 | `api-deploy` | CloudFormation `Create/Update/Delete` on the API stack; Lambda `Update*` on the API functions; IAM `PassRole` on the Lambda roles |
 | `cms-deploy` | `aws s3 sync` on `numun-org-cms/*`; CloudFront `CreateInvalidation` on the CMS distribution |
+| `infra-deploy` | CloudFormation `Create/Update` (no `Delete`) on the base-data, base-cdn and billing-alarm stacks; updates but cannot create or delete the DDB table, S3 buckets or Cognito user pool/client, so a template change that would replace or delete one fails; CloudFront, Route 53 records, SNS, CloudWatch alarms, SSM under `/numun/<env>/*`, and the boundary-capped preview-404 Lambda |
 
 None of the deploy roles can read PII tables. None have wildcards on resources or actions beyond what's listed.
 
