@@ -13,10 +13,8 @@ import (
 	"github.com/numun/numun/api/internal/domain"
 )
 
-// sessionItem is the on-the-wire DDB shape for a Session row. Refresh and
-// access tokens rely on DDB's table-level encryption at rest (KMS-managed key)
-// for v1; application-layer KMS envelope encryption is left for M12 per
-// AUTH.md §15 / SECURITY.md §10.
+// sessionItem is the on-the-wire DDB shape for a Session row. refreshToken
+// and cachedAccessToken hold TokenCipher-sealed values, never plaintext.
 type sessionItem struct {
 	PK                         string `dynamodbav:"PK"`
 	SK                         string `dynamodbav:"SK"`
@@ -38,12 +36,23 @@ func sessionPK(id string) string { return "SESSION#" + id }
 
 const sessionSK = "META"
 
-func sessionFromItem(it sessionItem) domain.Session {
+func sessionFromItem(it sessionItem, tokens *TokenCipher) (domain.Session, error) {
+	if tokens == nil {
+		return domain.Session{}, ErrNoTokenCipher
+	}
+	refresh, err := tokens.open(it.ID, "refreshToken", it.RefreshToken)
+	if err != nil {
+		return domain.Session{}, fmt.Errorf("%w: %v", ErrSessionUnreadable, err)
+	}
+	access, err := tokens.open(it.ID, "cachedAccessToken", it.CachedAccessToken)
+	if err != nil {
+		return domain.Session{}, fmt.Errorf("%w: %v", ErrSessionUnreadable, err)
+	}
 	s := domain.Session{
 		ID:                it.ID,
 		UserID:            it.UserID,
-		RefreshToken:      it.RefreshToken,
-		CachedAccessToken: it.CachedAccessToken,
+		RefreshToken:      refresh,
+		CachedAccessToken: access,
 		CSRFToken:         it.CSRFToken,
 		IP:                it.IP,
 		UserAgent:         it.UserAgent,
@@ -58,7 +67,7 @@ func sessionFromItem(it sessionItem) domain.Session {
 	if t, err := time.Parse(time.RFC3339Nano, it.CachedAccessTokenExpiresAt); err == nil {
 		s.CachedAccessTokenExpiresAt = t
 	}
-	return s
+	return s, nil
 }
 
 // PutSession inserts (or replaces) a Session row. Sessions are not
@@ -71,14 +80,22 @@ func (c *Client) PutSession(ctx context.Context, s domain.Session) error {
 	if s.LastUsedAt.IsZero() {
 		s.LastUsedAt = s.CreatedAt
 	}
+	refresh, err := c.sealToken(s.ID, "refreshToken", s.RefreshToken)
+	if err != nil {
+		return err
+	}
+	access, err := c.sealToken(s.ID, "cachedAccessToken", s.CachedAccessToken)
+	if err != nil {
+		return err
+	}
 	it := sessionItem{
 		PK:                         sessionPK(s.ID),
 		SK:                         sessionSK,
 		Entity:                     "Session",
 		ID:                         s.ID,
 		UserID:                     s.UserID,
-		RefreshToken:               s.RefreshToken,
-		CachedAccessToken:          s.CachedAccessToken,
+		RefreshToken:               refresh,
+		CachedAccessToken:          access,
 		CachedAccessTokenExpiresAt: s.CachedAccessTokenExpiresAt.Format(time.RFC3339Nano),
 		CSRFToken:                  s.CSRFToken,
 		IP:                         s.IP,
@@ -102,7 +119,8 @@ func (c *Client) PutSession(ctx context.Context, s domain.Session) error {
 }
 
 // GetSession fetches a Session by id. Returns ErrNotFound when missing or
-// expired (DDB's TTL deletion may lag, so we treat past-expiry rows as gone).
+// expired (DDB's TTL deletion may lag, so we treat past-expiry rows as gone),
+// and ErrSessionUnreadable (an ErrNotFound) when its tokens don't decrypt.
 func (c *Client) GetSession(ctx context.Context, id string) (domain.Session, error) {
 	out, err := c.DDB.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName: aws.String(c.Table),
@@ -124,13 +142,17 @@ func (c *Client) GetSession(ctx context.Context, id string) (domain.Session, err
 	if time.Now().Unix() >= it.ExpiresAt {
 		return domain.Session{}, ErrNotFound
 	}
-	return sessionFromItem(it), nil
+	return sessionFromItem(it, c.Tokens)
 }
 
 // TouchSession updates the access-token cache + lastUsedAt in a single call.
 // Best-effort — failures do not block the request (AUTH.md §5.1 step 7).
 func (c *Client) TouchSession(ctx context.Context, id string, cachedAccessToken string, cachedExpiresAt time.Time) error {
-	_, err := c.DDB.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+	sealed, err := c.sealToken(id, "cachedAccessToken", cachedAccessToken)
+	if err != nil {
+		return err
+	}
+	_, err = c.DDB.UpdateItem(ctx, &dynamodb.UpdateItemInput{
 		TableName: aws.String(c.Table),
 		Key: map[string]ddbtypes.AttributeValue{
 			"PK": &ddbtypes.AttributeValueMemberS{Value: sessionPK(id)},
@@ -138,7 +160,7 @@ func (c *Client) TouchSession(ctx context.Context, id string, cachedAccessToken 
 		},
 		UpdateExpression: aws.String("SET cachedAccessToken = :tok, cachedAccessTokenExpiresAt = :exp, lastUsedAt = :now"),
 		ExpressionAttributeValues: map[string]ddbtypes.AttributeValue{
-			":tok": &ddbtypes.AttributeValueMemberS{Value: cachedAccessToken},
+			":tok": &ddbtypes.AttributeValueMemberS{Value: sealed},
 			":exp": &ddbtypes.AttributeValueMemberS{Value: cachedExpiresAt.Format(time.RFC3339Nano)},
 			":now": &ddbtypes.AttributeValueMemberS{Value: time.Now().UTC().Format(time.RFC3339Nano)},
 		},
