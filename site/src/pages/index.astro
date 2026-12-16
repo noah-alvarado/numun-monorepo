@@ -2,6 +2,7 @@
 import { getEntry, render } from "astro:content";
 import Layout from "../layouts/Layout.astro";
 import CmsImage from "../components/CmsImage.astro";
+import { absoluteUrl, jsonLd } from "../lib/seo";
 import { portalUrl } from "../lib/site-urls";
 
 import activeConference from "../data/active-conference";
@@ -18,6 +19,33 @@ const heroPrimaryHref = hero.primaryCta.href || portalUrl("/sign-up");
 const registerUrl = portalUrl("/sign-up");
 
 const conf = activeConference;
+
+const seoDefaults = await getEntry("seo-defaults", "seo-defaults");
+const contact = await getEntry("contact-links", "contact-links");
+const siteUrl = absoluteUrl("/", Astro.site!);
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl}#organization`,
+      name: seoDefaults?.data.siteTitle,
+      alternateName: "NUMUN",
+      url: siteUrl,
+      logo: absoluteUrl("/uploads/images/numun-logo.png", Astro.site!),
+      email: contact?.data.primaryEmail,
+      sameAs: contact?.data.socialLinks?.map((l) => l.url),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}#website`,
+      name: "NUMUN",
+      alternateName: seoDefaults?.data.siteTitle,
+      url: siteUrl,
+      publisher: { "@id": `${siteUrl}#organization` },
+    },
+  ],
+};
 ---
 
 <Layout
@@ -27,6 +55,12 @@ const conf = activeConference;
   noindex={seo?.noindex}
   canonicalPath="/"
 >
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={jsonLd(structuredData)}
+  />
   <main class="mx-auto max-w-5xl px-6 py-16">
     <section class="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
       <div>

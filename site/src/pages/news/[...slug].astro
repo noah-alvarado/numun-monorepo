@@ -33,6 +33,8 @@ const dateStr = date.toLocaleDateString("en-US", {
   ogImage={seo?.ogImage ?? heroImage?.src}
   noindex={seo?.noindex}
   canonicalPath={`/news/${entry.id}`}
+  ogType="article"
+  publishedTime={date}
 >
   <Container class="py-16">
     <a href="/news" class="text-sm font-medium text-nu-purple hover:underline">

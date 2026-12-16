@@ -5,7 +5,7 @@ import sitemap from "@astrojs/sitemap";
 import { unified } from "@astrojs/markdown-remark";
 import rehypeSanitize from "rehype-sanitize";
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { cp } from "node:fs/promises";
+import { cp, readdir, readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -66,6 +66,36 @@ const site = process.env.SITE_BASE ?? "http://localhost:4321";
 // src/lib/site-urls.ts). Differs from SITE_BASE's host only for PR previews,
 // which live under pr-<n>.preview.<apex> but link to <apex>'s portal.
 const siteApex = process.env.SITE_APEX || new URL(site).hostname;
+// Only the production build is open to search engines (site.yml sets
+// SITE_INDEXABLE=true for prod). Everything else is blocked in robots.txt and
+// marked noindex (src/lib/seo.ts).
+const indexable = process.env.SITE_INDEXABLE === "true";
+
+// Pages that ask not to be indexed stay out of the production sitemap. This
+// runs before the sitemap integration in astro:build:done.
+const noindexPaths = new Set();
+function noindexPages() {
+  return {
+    name: "numun-noindex-pages",
+    hooks: {
+      "astro:build:done": async ({ dir }) => {
+        for (const file of await readdir(dir, { recursive: true })) {
+          if (!file.endsWith(".html")) continue;
+          const html = await readFile(new URL(file, dir), "utf8");
+          if (/<meta name="robots" content="[^"]*noindex/.test(html)) {
+            noindexPaths.add(
+              "/" +
+                file.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, ""),
+            );
+          }
+        }
+      },
+    },
+  };
+}
+const inSitemap = (page) =>
+  !indexable ||
+  !noindexPaths.has(new URL(page).pathname.replace(/(.)\/$/, "$1"));
 
 // https://astro.build/config
 export default defineConfig({
@@ -74,13 +104,21 @@ export default defineConfig({
   // Pages link and set canonicals without a trailing slash (/about); make
   // the sitemap match. CloudFront serves both forms.
   trailingSlash: "never",
-  integrations: [mdx(), sitemap(), cmsUploads()],
+  integrations: [
+    mdx(),
+    noindexPages(),
+    sitemap({ filter: inSitemap }),
+    cmsUploads(),
+  ],
   vite: {
     // Tailwind v4 plugs into Astro via the Vite plugin (the legacy
     // `@astrojs/tailwind` integration is pinned to Tailwind 3 and is
     // not upgraded for v4 yet).
     plugins: [tailwindcss()],
-    define: { __SITE_APEX__: JSON.stringify(siteApex) },
+    define: {
+      __SITE_APEX__: JSON.stringify(siteApex),
+      __SITE_INDEXABLE__: JSON.stringify(indexable),
+    },
   },
   server: {
     port: 4321,
