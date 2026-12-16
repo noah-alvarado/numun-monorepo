@@ -669,8 +669,7 @@ export const PrestigeTierSchema: GenEnum<PrestigeTier> = /*@__PURE__*/
   enumDesc(file_numun_v1_committees, 2);
 
 /**
- * CommitteeService — CRUD for committees + nested-position listing. See
- * IMPLEMENTATION_PLAN.md §M7.
+ * CommitteeService — CRUD for committees + nested-position listing.
  *
  * @generated from service numun.v1.CommitteeService
  */

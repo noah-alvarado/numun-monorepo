@@ -168,8 +168,7 @@ export const AuthService: GenService<{
   /**
    * Records a `password_reset_completed` AuthAuditEvent for the caller.
    * Cognito does not emit a native trigger for ConfirmForgotPassword, so the
-   * portal calls this RPC after a successful password reset. See AUTH.md §10.1
-   * and IMPLEMENTATION_PLAN.md ambiguity #9.
+   * portal calls this RPC after a successful password reset. See AUTH.md §10.1.
    *
    * Unauthenticated (the user is mid-recovery and has no session yet); the
    * server identifies the subject via the email parameter, which it must

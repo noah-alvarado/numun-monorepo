@@ -244,8 +244,9 @@ This is in the body, not a header — easier for the generated TS client.
 - Backend writes an **in-flight lock** on `IDEMPOTENCY#<key>` with a 60-second TTL via a conditional `PutItem`. A concurrent retry sees the lock and is rejected with Connect `already_exists` (HTTP 409, message `duplicate request in flight`).
 - After the original call completes, the lock expires naturally. A later retry after the TTL window proceeds as a fresh call.
 - Optional. Calls without the header behave normally (no dedupe).
+- The portal sends one on every mutating call (`portal/src/lib/idempotency.ts`). An identical call (same RPC and body) made while the first is still in flight reuses the first call's key; once a call settles, the next one gets a new key, so deliberate repeats (check in, undo, check in; retrying a delete whose site sync failed) aren't blocked.
 
-This catches the common double-submit case (a user clicks "Submit" twice in succession) without paying the storage cost of full response replay. Late retries — e.g., the client times out after 30 s and resubmits at minute 5 — are *not* deduplicated; if that case becomes a real source of duplicates, the middleware upgrades to a completed-status replay (store `{status, completedAt}` for 24 h) with no change to the protocol. Decision rationale captured in IMPLEMENTATION_PLAN.md M12.
+This catches the common double-submit case (a user clicks "Submit" twice in succession) without paying the storage cost of full response replay. Late retries — e.g., the client times out after 30 s and resubmits at minute 5 — are *not* deduplicated; if that case becomes a real source of duplicates, the middleware upgrades to a completed-status replay (store `{status, completedAt}` for 24 h) with no change to the protocol.
 
 Implementation lives outside the Protobuf contract — it's a transport-level header handled by middleware.
 
@@ -293,6 +294,9 @@ Roles from DATA_MODEL.md §2.2: `advisor`, `staff-admin`, `staff-staffer`. Staff
 | `AwardService` reads | ✅ public after conference | ✅ | ✅ |
 | `AwardService` writes | ❌ | ❌ | ✅ |
 | `ExportService.*` | own delegation | scoped | all |
+| `SurveyService` answer (`List`/`Get`/`SubmitSurveyResponse`) | ✅ open advisor surveys in their conferences | ❌ | — |
+| `SurveyService` manage + results | ❌ | ❌ | ✅ |
+| Certificate PDFs | own delegation, from `startsAt` | overseen delegations; chaired committees | all |
 | `EmailHealthService.*` | ❌ | ❌ | ✅ |
 | `PublicService.*` | ✅ (unauthenticated; same surface for everyone) | ✅ | ✅ |
 
@@ -317,6 +321,7 @@ Unauthenticated, CORS-open, rate-limited (60 req/min per source IP). Feeds the s
 | RPC | Purpose |
 |---|---|
 | `GetActiveConference` | Returns the unique `Conference` row whose `status` is `open-for-registration` or `in-progress`. Response is a safe public subset: `{ conferenceId, name, editionNumber, year, startsAt, endsAt, registrationStatus, themeMetadata }`. Returns null fields (or a `not_found` payload) if no conference is active; returns `failed_precondition` if more than one matches (data integrity issue requiring staff intervention). |
+| `GetPublicSurvey` / `SubmitPublicSurveyResponse` | The anonymous delegate side of a feedback survey (§10.16), reached from `portal.<apex>/s/<surveyId>?t=<token>`. `not_found` unless the survey is open, addressed to delegates, and the token matches. Responses store nothing about the respondent. |
 
 CORS for `PublicService` allows any origin (`Access-Control-Allow-Origin: *`), unlike the rest of the API which restricts to `https://portal.numun.org`. The GitHub Actions site-build workflow consumes this RPC over plain HTTPS with no auth headers.
 
@@ -438,13 +443,7 @@ CORS for `PublicService` allows any origin (`Access-Control-Allow-Origin: *`), u
 
 ### 10.14 ExportService
 
-CSV exports. See §12 for details.
-
-| RPC | Purpose |
-|---|---|
-| `ExportAssignmentsCsv` | Conference assignments as CSV. Scoped by caller's role. |
-| `ExportDelegatesCsv` | Delegates as CSV. Scoped. |
-| `ExportPaymentsCsv` | Payment ledger as CSV. Scoped. |
+Not built: CSV exports are plain HTTP routes only (§12). The RPC shim was dropped as adding nothing for a browser download.
 
 ### 10.15 EmailHealthService
 
@@ -454,6 +453,35 @@ Surfaces users whose emails have hard-bounced or been flagged as complaints, for
 |---|---|
 | `ListSuppressed` | List users with `emailStatus ≠ "ok"`. Admin only. |
 | `Unsuppress` | Flip a single user's `emailStatus` back to `"ok"`. Writes an `AuthAuditEvent` of kind `email_unsuppressed`. Admin only. |
+
+### 10.16 SurveyService
+
+Post-conference feedback surveys. Staff-admins write them; advisors answer in the portal; delegates answer anonymously through `PublicService` (§10.1b). Staffers have no access.
+
+| RPC | Purpose |
+|---|---|
+| `ListSurveys` | Admin: every survey, optionally one conference's. Advisor: open surveys addressed to advisors in conferences where they advise a delegation, with `answered`. |
+| `GetSurvey` | Same visibility as the list. Advisors see the delegate link token only when delegates are in the audience, so they can pass it on. |
+| `CreateSurvey` / `UpdateSurvey` / `DeleteSurvey` | Admin. New surveys are drafts. Questions can't change, and a survey can't go back to draft, once it has responses (`failed_precondition`). Optimistic-lock. Audited as `survey_created` / `survey_modified` / `survey_deleted`. |
+| `SubmitSurveyResponse` | Advisor, once per survey (`already_exists` after). |
+| `GetSurveyResults` | Admin. Per-question tallies: rating counts and average, choice counts, written answers newest first. |
+
+Responses go in with the survey's `responseCount` in one transaction that also checks the survey is still open and under 5,000 responses.
+
+### 10.17 Certificate PDFs
+
+Like CSV exports, certificates are plain `GET` routes on the same mux (`api/internal/handlers/certificates.go`), one landscape Letter page per certificate, generated per request:
+
+```
+GET /v1/certificates/participation.pdf?delegation_id=<uuid>|committee_id=<uuid>[&include=all]
+GET /v1/certificates/awards.pdf?delegation_id=<uuid>|conference_id=<uuid>
+```
+
+- **Participation:** checked-in delegates, or the whole roster with `include=all` (staff only). Each page names the school and, once approved, the position and committee.
+- **Awards:** one page per delegate or delegation recipient; committee, user and conference recipients get none.
+- **Scope:** `delegation_id` follows `MustHaveScopeOnDelegation`; `committee_id` is staff-admin or a staffer chairing that committee; `conference_id` is staff-admin. Advisors get `409` until the conference's `startsAt`.
+- **Signature line:** the conference's `metadata.secretaryGeneral`, or blank for a wet signature.
+- Refusals are short plain-text bodies (`404` when there's nothing to print), which the portal shows inline.
 
 ---
 
@@ -482,6 +510,7 @@ CSV is not a natural fit for Protobuf wire. We expose exports through a **parall
 GET /v1/exports/assignments.csv?conference_id=<uuid>
 GET /v1/exports/delegates.csv?conference_id=<uuid>
 GET /v1/exports/payments.csv?conference_id=<uuid>
+GET /v1/exports/survey-responses.csv?survey_id=<uuid>   (staff-admin)
 ```
 
 - **Auth:** same cookie + CSRF stack as the RPC surface. Middleware shared.
@@ -489,8 +518,9 @@ GET /v1/exports/payments.csv?conference_id=<uuid>
 - **Encoding:** UTF-8 with BOM (Excel-friendly).
 - **Newlines:** CRLF (RFC 4180).
 - **At NUMUN scale** (~850 rows max), exports run synchronously in the Lambda; no async/polling pattern needed.
+- **Survey responses:** one row per response, one column per question; cells starting with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets don't run anonymous delegates' text as formulas.
 
-The Connect `ExportService.Export*Csv` RPCs in §10.14 are thin shims that emit the same payload via Connect's `Content-Type` negotiation — they exist primarily to give the TS client a typed handle for triggering downloads. The portal will use the plain `GET .../exports/...csv` URLs directly via `window.location.href` to leverage the browser's native download flow.
+The portal links to these URLs directly so the browser's native download flow handles them.
 
 ### 12.2 Scoping
 
@@ -555,10 +585,11 @@ Adding columns is a non-breaking change; removing or renaming is breaking and bu
 | Error model | Connect status codes + `google.rpc.BadRequest` for validation + `numun.v1.ErrorInfo` for domain errors | Standard, debuggable |
 | Validation | `protovalidate` annotations on `.proto` messages | Single source of truth |
 | Optimistic locking | `expected_version` field in request body | Easier in TS than custom headers |
-| Idempotency | `Idempotency-Key` header on mutating RPCs, 24h dedupe in DDB | Optional; covers retries |
+| Idempotency | `Idempotency-Key` header on mutating RPCs; 60s in-flight lock in DDB | Optional; turns double-submits into a 409 |
 | Auth | HttpOnly cookie scoped to `.numun.org`, SameSite=Strict + double-submit CSRF | Per APPLICATION.md §5 |
 | Bulk ops | All-or-nothing, max 500 rows | Predictable semantics; matches DDB transaction batching |
-| CSV exports | Parallel non-Connect HTTP routes (`GET /v1/exports/*.csv`) | CSV is not a Protobuf-friendly wire format |
+| CSV exports | Parallel non-Connect HTTP routes (`GET /v1/exports/*.csv`); no RPC shim | CSV is not a Protobuf-friendly wire format |
+| Certificates | Non-Connect `GET /v1/certificates/*.pdf`, rendered per request | PDFs download like CSVs; nothing to store |
 | Versioning | Package-suffixed (`numun.v1`), no breaking changes within a major | Industry norm |
 | Public surface | Dedicated `PublicService` (no auth, CORS-open, rate-limited) for build-time landing-page reads | Cleanly separates the public read surface from the authenticated portal API |
 
@@ -566,8 +597,6 @@ Adding columns is a non-breaking change; removing or renaming is breaking and bu
 
 ## 16. Open items
 
-- **`ExportService.Export*Csv` RPC vs. direct HTTP route** — §12.1 expresses both. If the portal team finds the RPC shim adds friction without benefit, we can drop the RPC and keep only the HTTP routes. Revisit after the first portal screen ships.
-- **Idempotency key storage TTL** — 24 hours is a guess. Tune after first month of usage.
 - **`SearchDelegates` ranking** — current spec is prefix-only via GSI2. If real users want fuzzy search, plan the OpenSearch upgrade path (DATA_MODEL.md §9 open item).
 - **OpenAPI / Swagger surface** — Buf can emit OpenAPI documents from Protobuf. Useful for non-TS consumers (e.g., curl/Postman exploration). Decide whether to generate and publish in a later iteration.
 - **WebSocket / streaming surfaces** — none in v1. If a "live dashboard" need emerges later, Connect's streaming RPCs over HTTP/1.1 SSE are an option, but they require Lambda response streaming (now supported but adds complexity).

@@ -150,7 +150,7 @@ Sensible defaults:
 - **Materially sensitive breach involving Northwestern-affiliated individuals** → escalate to the Northwestern University compliance / information-security office. NUMUN is a student org, not a university unit, but where Northwestern individuals' data is involved the right pose is to surface it.
 - **GitHub or AWS account compromise** → notify the full staff-admin distribution list; consider whether to disclose publicly via the landing page (rare; consult before doing).
 
-A dedicated `security@numun.org` mailbox is an open item (SECURITY.md §7.3, §10). Until it exists, the staff-admin distribution list is the established channel for both inbound reports and outbound notifications. **Do not promise** a regulatory disclosure timeline — describe what was done, when, and why.
+Inbound reports arrive at `security@numun.org` (SECURITY.md §7.3), which forwards to the staff-admins; coordinate on the staff-admin distribution list. **Do not promise** a regulatory disclosure timeline — describe what was done, when, and why.
 
 ## 6. Post-mortem
 
@@ -167,8 +167,7 @@ Within five business days of containment, document:
 - **Enable GuardDuty** (~$3–5/mo, SECURITY.md §10) — AWS-native threat detection for credential misuse.
 - **Enable WAF on CloudFront** (~$5/mo + per-rule, SECURITY.md §2.10, §10) — if the breach involved abuse of an HTTP surface.
 - **Enable S3 access logging** on `numun-org-uploads` / `-artifacts` — closes the S3 forensic gap noted in §2.3.
-- **Application-layer encryption of refresh tokens** in DDB Session rows (SECURITY.md §10) — closes the "DDB read access = token access" path.
-- **Stand up `security@numun.org`** if this incident relied on the staff-admin list as the inbound channel and friction was felt.
-- **Enforce MFA for `staff-admin`** (SECURITY.md §10, AUTH.md §15) if the breach involved an admin without MFA.
+- **Rotate the session token key** (SECURITY.md §5.6) if DDB data or a PITR export may have leaked: it signs everyone out and makes any copied Session tokens useless.
+- **Enforce MFA for staff** ([MFA.md](../subsystems/MFA.md)) if the breach involved an admin without MFA.
 
 File the post-mortem under `/docs/postmortems/YYYY-MM-DD-<slug>.md` (create the directory if it doesn't exist; this runbook's existence implies eventual postmortems). Link it from the next staff-admin sync agenda.

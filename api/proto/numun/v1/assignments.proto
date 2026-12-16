@@ -68,8 +68,7 @@ message AssignmentRun {
   // Final objective O value if status == DONE.
   double objective = 10;
   int32 assignment_count = 11;
-  // sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5
-  // and IMPLEMENTATION_PLAN.md M7 ambiguity #2).
+  // sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5).
   string inputs_hash = 12;
   // Populated when status == FAILED.
   string diagnostics = 13;

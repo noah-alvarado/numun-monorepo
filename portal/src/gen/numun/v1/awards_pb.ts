@@ -115,9 +115,8 @@ export const AwardSchema: GenMessage<Award> = /*@__PURE__*/
 /**
  * CmsSyncStatus reports the final state of the inline CMS-git sync that runs
  * after each mutating award RPC. DDB is the source of truth; this status only
- * tells the caller whether the public site was kept in sync. See
- * IMPLEMENTATION_PLAN.md M11 — "synchronous in the handler" with 3-attempt
- * exponential backoff.
+ * tells the caller whether the public site was kept in sync. The sync runs
+ * synchronously in the handler with 3-attempt exponential backoff.
  *
  * @generated from message numun.v1.CmsSyncStatus
  */
@@ -387,10 +386,10 @@ export const DeleteAwardResponseSchema: GenMessage<DeleteAwardResponse> = /*@__P
 
 /**
  * AwardRecipientKind — what sort of entity is being honored. See
- * DATA_MODEL.md §2.14 and IMPLEMENTATION_PLAN.md M11. The original design only
- * modeled delegate/delegation; M11 expands to committee, user (covers both
- * staff-staffer and advisor), and conference. A "delegate-pair" is represented
- * as two recipients with kind=DELEGATE on the same Award.
+ * DATA_MODEL.md §2.14. Besides delegates and delegations, an award can go to
+ * a committee, a user (staff-staffer or advisor), or the conference. A
+ * "delegate-pair" is represented as two recipients with kind=DELEGATE on the
+ * same Award.
  *
  * @generated from enum numun.v1.AwardRecipientKind
  */
@@ -437,7 +436,7 @@ export const AwardRecipientKindSchema: GenEnum<AwardRecipientKind> = /*@__PURE__
  * with scope on the conference (matches public-archive visibility). Writes are
  * scoped by role: admin can target any recipient kind; staff-staffer can
  * target delegates/delegations/staffers tied to delegations they're assigned
- * to; advisors cannot write. See IMPLEMENTATION_PLAN.md M11.
+ * to; advisors cannot write.
  *
  * @generated from service numun.v1.AwardService
  */

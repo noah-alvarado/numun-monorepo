@@ -8,7 +8,7 @@
 # running inside GitHub Actions) appends each line to $GITHUB_ENV so the
 # following job steps see the values as env vars.
 #
-# See IMPLEMENTATION_PLAN.md §M14.
+# See docs/runbooks/fresh-environment-deploy.md R4.
 #
 # Empty values are allowed (e.g., prod's ENV_SUBDOMAIN is intentionally
 # blank since the apex IS the root domain). Downstream tooling

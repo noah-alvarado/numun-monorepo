@@ -332,8 +332,7 @@ type AssignmentRun struct {
 	// Final objective O value if status == DONE.
 	Objective       float64 `protobuf:"fixed64,10,opt,name=objective,proto3" json:"objective,omitempty"`
 	AssignmentCount int32   `protobuf:"varint,11,opt,name=assignment_count,json=assignmentCount,proto3" json:"assignment_count,omitempty"`
-	// sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5
-	// and IMPLEMENTATION_PLAN.md M7 ambiguity #2).
+	// sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5).
 	InputsHash string `protobuf:"bytes,12,opt,name=inputs_hash,json=inputsHash,proto3" json:"inputs_hash,omitempty"`
 	// Populated when status == FAILED.
 	Diagnostics   string `protobuf:"bytes,13,opt,name=diagnostics,proto3" json:"diagnostics,omitempty"`

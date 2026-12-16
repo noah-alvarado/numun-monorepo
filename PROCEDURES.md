@@ -172,6 +172,10 @@ The portal does not track per-session attendance in v1. Attendance is the respon
 
 Awards are recorded by admins post-conference. As a staffer, you may submit award recommendations via your usual NUMUN communication channels; the portal does not have a "submit recommendation" workflow in v1.
 
+### 6.4 Certificates
+
+**Dashboard** → **Certificates** prints PDFs for the delegations you oversee: **Participation** for delegates who checked in (tick **Include delegates who haven't checked in** for the whole roster) and **Awards** for the delegation's awards.
+
 ---
 
 ## 7. Reading announcements

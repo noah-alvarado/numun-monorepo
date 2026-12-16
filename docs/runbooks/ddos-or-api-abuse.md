@@ -32,7 +32,7 @@ Before any mitigation, answer four questions.
 **4xx or 5xx?**
 
 - **4xx-dominant** (400/401/404): script-kiddie probing or scanner. Stage B if it concentrates on a few IPs; usually no WAF needed.
-- **5xx-dominant**: real handler failures. **Before assuming attack, check the most recent deploy** and roll back if a regression matches the timing. See [`./first-prod-deploy.md`](./first-prod-deploy.md).
+- **5xx-dominant**: real handler failures. **Before assuming attack, check the most recent deploy** and roll back if a regression matches the timing: revert the merge on `main` and let `api.yml` redeploy (APPLICATION.md §8).
 - **429s climbing**: rate limits are doing their job. Decide whether to tighten (Stage A) or escalate (Stage C).
 
 **IP distribution?** Query CloudWatch Logs Insights (see §4):

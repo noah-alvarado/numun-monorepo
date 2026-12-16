@@ -27,7 +27,6 @@ Operational procedures for running NUMUN. Each runbook is meant to be **followab
 
 | Runbook | When |
 |---|---|
-| [`first-prod-deploy.md`](./first-prod-deploy.md) | Initial environment bootstrap — base stacks, OIDC roles, hosted zone, certs. |
 | [`fresh-environment-deploy.md`](./fresh-environment-deploy.md) | Standing up a new environment (e.g., a real `prod` in a different AWS account). |
 | [`dns-cutover.md`](./dns-cutover.md) | Pointing the registrar at Route 53 nameservers. |
 | [`ses-domain-setup.md`](./ses-domain-setup.md) | Verifying `mail.numun.org`, publishing SPF/DKIM/DMARC, requesting SES sandbox exit. |

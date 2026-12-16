@@ -382,6 +382,17 @@ aws ssm put-parameter \
   --value "$(openssl rand -hex 32)"
 ```
 
+Also create the key that encrypts Cognito tokens in Session rows
+(SECURITY.md §5.6). The API refuses to start without it:
+
+```bash
+aws ssm put-parameter \
+  --profile "$AWS_PROFILE" --region "$AWS_REGION" \
+  --name "/numun/${ENV}/session/token_key" \
+  --type SecureString \
+  --value "$(openssl rand -base64 32)"
+```
+
 Then push to `main` (or trigger `workflow_dispatch` on `.github/workflows/api.yml`).
 The deploy should succeed using the new OIDC role + the `infra/envs/${ENV}.yaml`
 config + the base-data/base-cdn stack outputs read at deploy time.
@@ -454,4 +465,3 @@ and prod — only the zone is different.
 - `/docs/runbooks/breakglass-access.md`
 - `/docs/runbooks/dns-cutover.md`
 - `scripts/verify-deploy.sh`
-- `IMPLEMENTATION_PLAN.md` §M2.7

@@ -202,7 +202,7 @@ func (s *AssignmentService) GetAssignment(ctx context.Context, req *connect.Requ
 // best-effort retry: any concurrent caller observing status=running gets
 // ErrAlgorithmAlreadyRunning surfaced as failed_precondition.
 //
-// See ASSIGNMENT_ALGORITHM.md §8 + §9 and IMPLEMENTATION_PLAN.md §M7.
+// See ASSIGNMENT_ALGORITHM.md §8 + §9.
 func (s *AssignmentService) Propose(ctx context.Context, req *connect.Request[v1.ProposeRequest]) (*connect.Response[v1.ProposeResponse], error) {
 	if err := auth.MustBeStaffAdmin(ctx); err != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("admin only"))

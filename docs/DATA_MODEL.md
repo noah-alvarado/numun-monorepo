@@ -43,6 +43,8 @@ NUMUN's scale (~1,000 items per conference, ~5,000 items across a decade of hist
 | BulkImportJob | implicit (via target Delegation) | n/a (TTL'd, 7 days) | n/a |
 | EmailEvent | no (global; scoped to recipient User or raw email) | n/a (TTL'd, append-only) | n/a |
 | NotificationDedupe | implicit (via scope id, e.g., conference) | n/a (TTL'd, single-writer) | n/a |
+| Survey | yes | yes | yes |
+| SurveyResponse | yes (denormalized) | n/a (append-only) | n/a |
 
 ### 2.1 Conference
 
@@ -229,7 +231,7 @@ Server-side session row. The opaque session ID is the value placed in the `numun
 
 - `id` — UUIDv7; the opaque session id in the cookie
 - `userId` — Cognito `sub`
-- `refreshToken`, `cachedAccessToken` — Cognito tokens (encrypted at rest)
+- `refreshToken`, `cachedAccessToken` — Cognito tokens, sealed with AES-256-GCM by the store layer (SECURITY.md §5.6)
 - `cachedAccessTokenExpiresAt` — when to refresh against Cognito
 - `csrfToken` — the current CSRF token for this session
 - `ip`, `userAgent` — first-seen client info
@@ -318,6 +320,31 @@ Short-lived dedupe row used by the 15-minute new-registration debounce (EMAIL.md
 
 Single-writer pattern (the conditional `PutItem` with `attribute_not_exists` ensures at-most-one creator per window); not `version`-locked; not soft-deleted.
 
+### 2.21 Survey
+
+A post-conference feedback survey (API.md §10.16).
+
+- `id` — UUIDv7
+- `conferenceId`
+- `title`, `intro`
+- `audience` — `advisors` | `delegates` | `both`
+- `status` — `draft` | `open` | `closed`
+- `questions` — JSON array of `{ id, prompt, kind: rating|text|choice, required, options }`; ids are `q1`, `q2`, … by position and the list is frozen once `responseCount > 0`
+- `publicToken` — 128-bit random hex; gates the anonymous delegate link
+- `responseCount` — incremented in the same transaction that writes each response, which also requires `status = open` and a count under 5,000
+
+Standard `version` lock and soft delete.
+
+### 2.22 SurveyResponse
+
+- `surveyId`, `conferenceId`
+- `respondent` — `advisor` | `delegate`
+- `userId` — advisors only. Delegate responses carry nothing that identifies the respondent (no name, email, or IP).
+- `answers` — JSON array of `{ questionId, rating?, text?, choice? }`
+- `submittedAt`
+
+Append-only; no `id` attribute, so responses stay out of GSI3; not `version`-locked; not soft-deleted. One per advisor per survey by key (below).
+
 ---
 
 ## 3. Common attributes (every item)
@@ -367,6 +394,9 @@ UpdateExpression: ... SET version = :newVersion, updatedAt = :now
 | EmailEvent (user-anchored) | `USER#<userId>` | `EMAIL_EVENT#<sentAt>#<id>` |
 | EmailEvent (orphaned recipient) | `EMAIL_FEEDBACK#<emailLowercase>` | `EMAIL_EVENT#<sentAt>#<id>` |
 | NotificationDedupe | `NOTIFY_DEDUPE#<kind>#<scopeId>` | `META` |
+| Survey | `CONF#<conferenceId>` | `SURVEY#<surveyId>` |
+| SurveyResponse (advisor) | `SURVEY#<surveyId>` | `RESPONSE#ADVISOR#<userId>` |
+| SurveyResponse (delegate) | `SURVEY#<surveyId>` | `RESPONSE#DELEGATE#<uuidv7>` |
 
 ### Why these choices
 
@@ -466,7 +496,7 @@ No request path reads the table with `Scan`; the Lambda roles and permissions bo
 
 - **Background guides** — CMS-managed files. Path stored on Committee as `backgroundGuideRef`. Public via CloudFront at `assets.numun.org`.
 - **Advisor CSV/XLSX uploads** — Private S3 (`numun-org-uploads`); presigned URL for upload; Lambda parses; rows become Delegate items via A3; original file deleted via S3 lifecycle (30 days).
-- **Generated certificates** — Future. Stored in `numun-org-artifacts`; metadata referenced on Award or as a new entity later.
+- **Generated certificates** — rendered per request as PDFs by the API (API.md §10.17); nothing is stored.
 
 ### 7.2 Payment ledger consistency
 

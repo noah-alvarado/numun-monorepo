@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Lint gate: every handler that takes a path-bound entity id MUST call
 # the matching scope helper at the top of the method body. Per AUTH.md §7.2
-# and IMPLEMENTATION_PLAN.md M2 (lint rule "blocks handlers from touching
-# repositories without a preceding mustHaveScopeOn* call").
+# and SECURITY.md §2.1.
 #
 # Approach (intentionally simple; revisit if it gets too noisy):
 #

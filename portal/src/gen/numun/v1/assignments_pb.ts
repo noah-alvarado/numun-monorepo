@@ -200,8 +200,7 @@ export type AssignmentRun = Message<"numun.v1.AssignmentRun"> & {
   assignmentCount: number;
 
   /**
-   * sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5
-   * and IMPLEMENTATION_PLAN.md M7 ambiguity #2).
+   * sha256 hex of the canonicalized inputs (see ASSIGNMENT_ALGORITHM.md §10.5).
    *
    * @generated from field: string inputs_hash = 12;
    */

@@ -1,5 +1,5 @@
 # Local prod-mirror for NUMUN.
-# See INFRASTRUCTURE.md §4 and IMPLEMENTATION_PLAN.md M0.
+# See INFRASTRUCTURE.md §4.
 
 services:
   dynamodb-local:
@@ -96,7 +96,7 @@ services:
       PERSISTENCE: 0
       # Route LocalStack SES sends to Mailpit's SMTP listener so the dev loop
       # can inspect rendered messages at http://localhost:8025. EMAIL.md §3
-      # template work depends on this. M9 / IMPLEMENTATION_PLAN.md.
+      # template work depends on this.
       SMTP_HOST: mailpit:1025
     depends_on:
       - mailpit

@@ -13,9 +13,8 @@
 #   scripts/load-stack-outputs.sh numun-test-base-data DATA_
 # turns an output named `CognitoUserPoolId` into `DATA_CognitoUserPoolId`.
 #
-# Designed for the M14 env-config migration so deploy workflows can read
-# stack outputs live instead of mirroring them into GitHub variables.
-# See IMPLEMENTATION_PLAN.md §M14.
+# Lets deploy workflows read stack outputs live instead of mirroring them
+# into GitHub variables. See docs/runbooks/fresh-environment-deploy.md R4.
 
 set -euo pipefail
 

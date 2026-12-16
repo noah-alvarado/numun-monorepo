@@ -11,7 +11,7 @@ import { MethodKind } from "@bufbuild/protobuf";
  * with scope on the conference (matches public-archive visibility). Writes are
  * scoped by role: admin can target any recipient kind; staff-staffer can
  * target delegates/delegations/staffers tied to delegations they're assigned
- * to; advisors cannot write. See IMPLEMENTATION_PLAN.md M11.
+ * to; advisors cannot write.
  *
  * @generated from service numun.v1.AwardService
  */

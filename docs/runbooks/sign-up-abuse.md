@@ -18,7 +18,7 @@ Investigate when any of the following fire:
 - **`User` row count jumps vs. baseline.** Baseline growth is single-digit per day; sustained double- or triple-digit per-hour growth is anomalous outside the late-summer registration window.
 - **`AuthAuditEvent` of `kind = signup_completed` clustering** from one source IP, one ASN, or one email domain (lots of `@mailinator.com` etc.).
 - **Cognito `SignUpAttempts` metric** spiking in the Cognito console (succeeded + failed), especially when failures dominate (rate-limit rejections from Cognito's built-in caps).
-- **M12 rate-limit middleware logging frequent 429s** in the anonymous-surface bucket for one IP — `AuthService.Exchange` and `/numun.v1.PublicService/*` are capped at 60/min/IP (SECURITY.md §2.10).
+- **Rate-limit middleware logging frequent 429s** in the anonymous-surface bucket for one IP — `AuthService.Exchange` and `/numun.v1.PublicService/*` are capped at 60/min/IP (SECURITY.md §2.10).
 - **User reports**: _"I didn't try to sign up but got a verification email from NUMUN."_ This is a strong indicator that sign-up is being abused as an outbound mail vector — the attacker is enumerating victim inboxes.
 
 ---

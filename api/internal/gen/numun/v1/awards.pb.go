@@ -24,10 +24,10 @@ const (
 )
 
 // AwardRecipientKind — what sort of entity is being honored. See
-// DATA_MODEL.md §2.14 and IMPLEMENTATION_PLAN.md M11. The original design only
-// modeled delegate/delegation; M11 expands to committee, user (covers both
-// staff-staffer and advisor), and conference. A "delegate-pair" is represented
-// as two recipients with kind=DELEGATE on the same Award.
+// DATA_MODEL.md §2.14. Besides delegates and delegations, an award can go to
+// a committee, a user (staff-staffer or advisor), or the conference. A
+// "delegate-pair" is represented as two recipients with kind=DELEGATE on the
+// same Award.
 type AwardRecipientKind int32
 
 const (
@@ -269,9 +269,8 @@ func (x *Award) GetUpdatedAt() *timestamppb.Timestamp {
 
 // CmsSyncStatus reports the final state of the inline CMS-git sync that runs
 // after each mutating award RPC. DDB is the source of truth; this status only
-// tells the caller whether the public site was kept in sync. See
-// IMPLEMENTATION_PLAN.md M11 — "synchronous in the handler" with 3-attempt
-// exponential backoff.
+// tells the caller whether the public site was kept in sync. The sync runs
+// synchronously in the handler with 3-attempt exponential backoff.
 type CmsSyncStatus struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Ok       bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`

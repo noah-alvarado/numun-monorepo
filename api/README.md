@@ -27,4 +27,4 @@ curl http://localhost:3000/v1/health
 
 `make api-restart` rebuilds and restarts it after a code change.
 
-See APPLICATION.md §4 and the root IMPLEMENTATION_PLAN.md for milestone scope.
+See APPLICATION.md §4.

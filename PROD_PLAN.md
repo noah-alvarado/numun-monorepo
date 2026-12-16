@@ -2,11 +2,21 @@
 
 What's left to stand up `prod` (`numun.org`) in its own AWS account. `test` (`test.numun.org`, account 034083889387) is fully working and is the reference for every step below. The same templates and workflows deploy both; only `infra/envs/<env>.yaml` and the account differ.
 
-Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environment-deploy.md) (the authoritative order; `R*` steps below), [ses-domain-setup.md](docs/runbooks/ses-domain-setup.md), [dns-cutover.md](docs/runbooks/dns-cutover.md), [first-admin-bootstrap.md](docs/runbooks/first-admin-bootstrap.md), [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md). [first-prod-deploy.md](docs/runbooks/first-prod-deploy.md) predates M14 (it still configures GitHub variables); prefer fresh-environment-deploy where they disagree.
+Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environment-deploy.md) (the authoritative order; `R*` steps below), [ses-domain-setup.md](docs/runbooks/ses-domain-setup.md), [dns-cutover.md](docs/runbooks/dns-cutover.md), [first-admin-bootstrap.md](docs/runbooks/first-admin-bootstrap.md), [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md).
 
 ## Gate
 
-- [ ] SECURITY.md §3.2.1 fix 3 (CMS editors can't push code to `main`) is done. Every `main` merge deploys to every environment, so this has to land before prod exists.
+- [x] SECURITY.md §3.2.1 fix 3 (CMS editors can't push code to `main`) is done: a ruleset on `main` requires a PR for everything, and CODEOWNERS leaves only `/content/` unreviewed (SECURITY.md §6.4). Done 2026-11-24.
+
+## 0. Not prod-specific; do any time
+
+- [x] Review the privacy notice (`content/pages/privacy.md`, at `/privacy`). Done 2026-12-14; when it changes, update `lastUpdated`.
+- [ ] Replace every stub and outdated entry in `/content` before the site goes public. As of 2026-12-14:
+  - `leadership/` has the 2026–27 Secretariat (NUMUN XXIV), copied from the live numun.org with their photos. The live site lists Amiya Tess at `outreach_@numun.org`; the entry uses `outreach@numun.org`, which the rest of the site uses. Confirm which is right.
+  - `travel-team-roster/` is an earlier season's team (some members graduated in 2026), `awards-archive/` is empty, and `past-conferences/` only has NUMUN XXIII.
+  - The FAQ, the Secretary-General's letter in `news/`, and the NUMUN XXIII recap were rewritten from the live numun.org; check dates, policies and names against this year's plans.
+  - Check `pages/` (home, about, contact, resources, travel team, hosted conference) and `config/` (contact links, footer, SEO defaults) for anything out of date, including the PDFs under `uploads/documents/`.
+- [ ] Decide whether portal MFA ([MFA.md](docs/subsystems/MFA.md)) ships before launch. If not, staff enroll with the CLI runbook ([mfa-enrollment.md](docs/runbooks/mfa-enrollment.md)) as on `test`. If it has shipped, it stays off in prod until `/numun/prod/flags/mfa` is set to `on` (MFA.md §3).
 
 ## 1. Account and access
 
@@ -33,7 +43,7 @@ Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environme
 - [ ] R3: bootstrap stack (`numun-prod-oidc-roles`), which includes the Lambda permissions boundary (fix 2).
 - [ ] R5: base-data with `PostConfirmationTrigger=disabled` (the api stack doesn't exist yet).
 - [ ] R7: base-cdn. R9: billing-alarm (us-east-1, `$10/mo`).
-- [ ] R10: api stack via CI.
+- [ ] R10: create `/numun/prod/api/origin_verify_secret` and `/numun/prod/session/token_key` (the API won't start without the key), then deploy the api stack via CI.
 - [ ] R11: redeploy base-data with the trigger enabled.
 
 ## 5. Email
@@ -42,6 +52,7 @@ Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environme
 - [ ] §5: request SES production access (same use-case text as test). Expect about 24h.
 - [ ] Once approved: set `COGNITO_EMAIL_SENDER: ses` in `prod.yaml` and redeploy base-data (§4a). Until then Cognito sends from `no-reply@verificationemail.com`, capped at 50/day.
 - [ ] Create `/numun/prod/email/unsubscribe_secret` (SecureString, 32 random bytes).
+- [ ] Create the `security@numun.org` alias in Zoho, delivering to the maintainers. `/.well-known/security.txt`, the privacy notice and SECURITY.md §7.3 already name it.
 - [ ] Verify end to end: approval email, password reset from `NUMUN Portal <accounts@mail.numun.org>`, and a bounce-simulator send that writes a `bounce_received` EmailEvent.
 - [ ] DMARC progression: `p=quarantine; pct=10` → `pct=100` → `p=reject` over a few weeks of clean reports (ses-domain-setup.md, "DMARC progression").
 
@@ -61,3 +72,4 @@ Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environme
 - [ ] `scripts/verify-deploy.sh` against prod.
 - [ ] Work through [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md) (alarms, Sentry smoke, backups/PITR).
 - [ ] Confirm the billing alarm subscription email was accepted.
+- [ ] Finish [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md) §6: DMARC at `p=reject` (§5 above), HSTS preload submitted after 30 days of stable deploys on `numun.org`, the PITR restore drill, and the Sentry checks. DMARC and HSTS need the real domain; the drill and the Sentry checks can be done on `test` any time.

@@ -13,7 +13,7 @@
 #
 # Loaded by every deploy workflow via:
 #   yq -o=props infra/envs/$ENV.yaml >> "$GITHUB_ENV"
-# See IMPLEMENTATION_PLAN.md §M14.
+# See docs/runbooks/fresh-environment-deploy.md R4.
 
 ENV_NAME: test
 ENV_SUBDOMAIN: test

@@ -10,7 +10,7 @@ If you are a staffer with a limited scope, read [PROCEDURES.md](./PROCEDURES.md)
 
 ### 1.1 Becoming an admin
 
-Admin accounts are created by another admin (no self-sign-up). You'll receive an invite email from `cognito@mail.numun.org` with a temporary password. Follow the same first-login flow described in [PROCEDURES.md §1.1](./PROCEDURES.md).
+Admin accounts are created by another admin (no self-sign-up). You'll receive an invite email from `accounts@mail.numun.org` with a temporary password. Follow the same first-login flow described in [PROCEDURES.md §1.1](./PROCEDURES.md).
 
 If you are the **first** admin (bootstrapping NUMUN's portal), an engineer with AWS access creates your account directly in Cognito via the AWS CLI. This is a one-time procedure documented in `/docs/runbooks/first-admin-bootstrap.md`.
 
@@ -390,9 +390,9 @@ Suppressed users still appear in the regular portal views; they just don't recei
 
 ---
 
-## 12. Awards (post-conference)
+## 12. Post-conference: awards, certificates and surveys
 
-After the conference, you record awards in the portal.
+After the conference, you record awards, print certificates and collect feedback in the portal.
 
 ### 12.1 Creating an award
 
@@ -416,6 +416,27 @@ For v1, **public display of awards is CMS-curated**, not auto-generated from the
 3. Fill in the year, award name, recipient name, optional description.
 4. Save. The award appears on the public site after the next site rebuild.
 
+### 12.4 Certificates
+
+Certificates are PDFs, one page each, generated when you download them.
+
+1. Before the conference, open **Conferences** → **Edit** and fill in **Secretary-General**; that name prints under the signature line. Leave it blank to sign by hand.
+2. **Dashboard** → **Certificates**, and pick the conference.
+3. For each delegation, **Participation** prints one certificate per delegate who checked in, and **Awards** one per award the delegation or its delegates won. Tick **Include delegates who haven't checked in** to print the whole roster.
+4. **By committee** prints a committee's participation set (for handing out in the room), and **Every award** prints all of the conference's award certificates at once.
+
+Advisors can print their own delegation's certificates once the conference has started, and staffers can print those for the delegations they oversee.
+
+### 12.5 Feedback surveys
+
+1. **Dashboard** → **Surveys** → fill in **New survey**: title, an optional introduction, who answers (advisors, delegates or both) and the questions (1–5 rating, multiple choice or written). **Create draft**.
+2. Open the survey and choose **Open survey**. Advisors see it on their **Surveys** page and answer once each.
+3. Delegates don't have accounts, so they answer anonymously through the **Delegate link** on the survey page. Copy it into an announcement, or let advisors pass it on; they see the same link on their Surveys page.
+4. Results update as answers arrive. **Export responses.csv** downloads every response, one row each.
+5. **Close survey** when you're done; the link stops working. You can reopen it later.
+
+Once anyone has answered, the questions can't change; edit the title or introduction instead, or start a new survey. A survey takes up to 5,000 responses.
+
 ---
 
 ## 13. Data exports (CSV)
@@ -429,6 +450,8 @@ Exports are available for assignments, delegates, and payments, scoped automatic
 3. The browser downloads a file like `assignments-<conferenceId>.csv`.
 
 Column schemas are documented in [API.md §12.3](./docs/API.md). UTF-8 with BOM, CRLF line endings, Excel-compatible.
+
+Survey responses export from the survey's own page (§12.5).
 
 ---
 
@@ -450,6 +473,7 @@ The portal does **not** have an audit log viewer in v1. To investigate an incide
 - All bulk imports (committed counts only, never row content).
 - All announcement sends.
 - All award creates / modifies / deletes.
+- All survey creates / edits / deletes.
 - All email unsuppressions.
 - All account deletions.
 
@@ -532,4 +556,6 @@ If any of these would unblock you, flag it to the engineering team early so it c
 | Unsuppress a bounced email | Admin → Email health → Unsuppress |
 | Export assignments to CSV | Assignments → Export |
 | Check in a delegate | Search delegates → delegate → Check in |
+| Print certificates | Dashboard → Certificates |
+| Run a feedback survey | Dashboard → Surveys |
 | Manage user roles | Admin → Staff → user profile → Change role |

@@ -151,7 +151,7 @@ func (c *Client) UpsertFile(ctx context.Context, path string, content []byte, co
 }
 
 // DeleteFile removes the file at path. A missing file is treated as success
-// (idempotent delete) per IMPLEMENTATION_PLAN.md M11.
+// (idempotent delete).
 func (c *Client) DeleteFile(ctx context.Context, path, commitMessage string) error {
 	if c.stub {
 		return nil
