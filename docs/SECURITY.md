@@ -263,6 +263,7 @@ Reviewed 2026-11-24 to answer: should `infra.yml` deploy `numun-${Env}-oidc-role
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   ```
   Submitted to the HSTS preload list once the production deployment is stable for 30 days.
+- **Search engines:** outside prod, the same policy adds `X-Robots-Tag: noindex, nofollow` on all four distributions, and PR previews always send it (CMS_CONTENT_MODEL.md §11).
 
 ### 3.5 CORS
 

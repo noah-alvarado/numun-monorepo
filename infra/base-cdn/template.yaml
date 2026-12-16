@@ -50,6 +50,7 @@ Parameters:
 Conditions:
   HasSubdomain: !Not [!Equals [!Ref EnvSubdomain, ""]]
   HasPreviews: !Not [!Equals [!Ref PreviewCertificateArn, ""]]
+  IsProd: !Equals [!Ref Env, "prod"]
 
 Resources:
   # ── CloudFront Origin Access Controls ───────────────────────────────────────
@@ -109,6 +110,15 @@ Resources:
           ReferrerPolicy:
             ReferrerPolicy: strict-origin-when-cross-origin
             Override: true
+        # Outside prod, keep search engines out of every host, including
+        # PDFs and images that can't carry a robots meta tag.
+        CustomHeadersConfig: !If
+          - IsProd
+          - !Ref AWS::NoValue
+          - Items:
+              - Header: X-Robots-Tag
+                Value: noindex, nofollow
+                Override: true
 
   # ── www → apex + legacy /portal redirect ────────────────────────────────────
   # Apex is computed per-environment via Fn::Sub. For staging the apex is

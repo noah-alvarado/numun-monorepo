@@ -442,9 +442,9 @@ seo:
   noindex: boolean             # default false
 ```
 
-The Astro layout renders `<title>`, `<meta name="description">`, `<meta property="og:*">`, `<meta name="twitter:*">`, and (when `noindex: true`) `<meta name="robots" content="noindex">`.
+The Astro layout renders `<title>`, `<meta name="description">`, `<meta property="og:*">` (absolute image URLs, `og:site_name`, `article:published_time` on news posts), `<meta name="twitter:*">` (`twitter:site` from `twitterHandle`), and `<meta name="robots">` per §11. `defaultOgImage` is the social preview for pages without their own image; 1200×630 works best. The home page also carries schema.org `Organization` and `WebSite` JSON-LD built from `seo-defaults` and `contact-links`.
 
-A site-wide sitemap.xml and `/news/feed.xml` (RSS) are generated at build time from the CMS-managed collections.
+A sitemap and `/news/rss.xml` (RSS) are generated at build time from the CMS-managed collections.
 
 ---
 
@@ -566,9 +566,13 @@ These checks live in the Astro build pipeline, not in Decap, because Decap's run
 
 ## 11. Sitemap, RSS, robots
 
-- **Sitemap:** `sitemap.xml` at site root, generated at build time by Astro's `@astrojs/sitemap` integration. Covers every Markdown file in `/content/pages/` plus every news post, past conference, awards archive entry, and BG guide listing page.
-- **RSS:** `/news/feed.xml`, generated from the News collection sorted by `date DESC`, capped at the most recent 50 entries.
-- **robots.txt:** generated at site root, default-allow, references the sitemap. No per-page `Disallow` rules in v1.
+Only the production build is open to search engines: `site.yml` sets `SITE_INDEXABLE=true` for `prod` and nothing else does, so `test`, PR previews and local builds are closed by default (`site/src/lib/seo.ts`).
+
+- **Sitemap:** `sitemap-index.xml` at site root, generated at build time by Astro's `@astrojs/sitemap` integration from every built page. In production, pages with `seo.noindex: true` (and the 404 page) are left out.
+- **RSS:** `/news/rss.xml`, generated from the News collection sorted by `date DESC`.
+- **robots.txt:** generated at build time. Production allows everything and points at the sitemap; every other build has `Disallow: /` and no sitemap line.
+- **Robots meta:** production pages carry `noindex` only when `seo.noindex` is set. Every non-production page carries `noindex, nofollow`, and CloudFront adds `X-Robots-Tag: noindex, nofollow` to every non-prod response, which covers PDFs and images too (SECURITY.md §3.4).
+- **Portal and CMS:** always `noindex` (the portal's survey links carry tokens); outside prod their deploys also publish a `Disallow: /` robots.txt.
 - **No analytics scripts** in v1 (per interview default).
 
 ---

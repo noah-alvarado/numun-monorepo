@@ -17,7 +17,7 @@ export async function GET(context: APIContext) {
       title: p.data.title,
       pubDate: p.data.date,
       description: p.data.summary,
-      link: `/news/${p.id}/`,
+      link: `/news/${p.id}`,
     })),
   });
 }

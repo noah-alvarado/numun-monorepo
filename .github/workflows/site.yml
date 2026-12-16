@@ -98,6 +98,7 @@ jobs:
         env:
           SITE_BASE: https://${{ env.APEX_DOMAIN }}
           SITE_APEX: ${{ env.APEX_DOMAIN }}
+          SITE_INDEXABLE: ${{ env.ENV_NAME == 'prod' }}
           PUBLIC_VERSION: ${{ steps.version.outputs.version }}
         run: pnpm --filter @numun/site build
       - uses: aws-actions/configure-aws-credentials@v4
@@ -140,6 +141,7 @@ jobs:
         env:
           DEPLOYED_SITE_URL: https://${{ env.APEX_DOMAIN }}
           SITE_APEX: ${{ env.APEX_DOMAIN }}
+          SITE_INDEXABLE: ${{ env.ENV_NAME == 'prod' }}
         run: pnpm --filter @numun/e2e exec playwright test -c playwright.deployed.config.ts
       - name: upload smoke report
         if: failure()

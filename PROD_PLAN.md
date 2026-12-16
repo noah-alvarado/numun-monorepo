@@ -72,4 +72,5 @@ Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environme
 - [ ] `scripts/verify-deploy.sh` against prod.
 - [ ] Work through [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md) (alarms, Sentry smoke, backups/PITR).
 - [ ] Confirm the billing alarm subscription email was accepted.
+- [ ] Search engines: check `https://numun.org/robots.txt` allows crawling and lists `sitemap-index.xml`, and that pages carry no `noindex` (`SITE_INDEXABLE` comes from `ENV_NAME == prod` in `site.yml`). Verify `numun.org` in Google Search Console and Bing Webmaster Tools with a DNS TXT record in Route 53, and submit the sitemap. `test.numun.org` blocks crawlers, so if it ever shows up in results, remove it with Search Console's removals tool.
 - [ ] Finish [operational-launch-checklist.md](docs/runbooks/operational-launch-checklist.md) §6: DMARC at `p=reject` (§5 above), HSTS preload submitted after 30 days of stable deploys on `numun.org`, the PITR restore drill, and the Sentry checks. DMARC and HSTS need the real domain; the drill and the Sentry checks can be done on `test` any time.

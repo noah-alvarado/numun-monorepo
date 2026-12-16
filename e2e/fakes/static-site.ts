@@ -16,12 +16,13 @@ const PORT = Number(process.env.SITE_PORT ?? 4322);
 // The site's build-time apex (SITE_APEX, defaulting to SITE_BASE's host).
 const APEX = process.env.SITE_APEX ?? "localhost";
 
-// infra/base-cdn/template.yaml SecurityHeadersPolicy.
+// infra/base-cdn/template.yaml SecurityHeadersPolicy (outside prod).
 const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Robots-Tag": "noindex, nofollow",
 };
 
 const TYPES: Record<string, string> = {

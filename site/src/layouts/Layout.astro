@@ -11,6 +11,7 @@ import { getEntry } from "astro:content";
 
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { absoluteUrl, robotsMeta } from "../lib/seo";
 
 // Global Tailwind v4 stylesheet (preflight + utilities + brand tokens).
 // Pulled in via a side-effect import so Astro emits a single CSS bundle
@@ -23,9 +24,21 @@ interface Props {
   ogImage?: string;
   noindex?: boolean;
   canonicalPath?: string;
+  ogType?: "website" | "article";
+  publishedTime?: Date;
 }
 
-const { title, description, ogImage, noindex, canonicalPath } = Astro.props;
+declare const __SITE_INDEXABLE__: boolean;
+
+const {
+  title,
+  description,
+  ogImage,
+  noindex,
+  canonicalPath,
+  ogType = "website",
+  publishedTime,
+} = Astro.props;
 
 const defaults = await getEntry("seo-defaults", "seo-defaults");
 const siteTitle = defaults?.data.siteTitle ?? "NUMUN";
@@ -33,13 +46,16 @@ const siteDescription =
   defaults?.data.siteDescription ?? "Northwestern University Model UN";
 const themeColor = defaults?.data.themeColor ?? "#4E2A84";
 const defaultOgImage = defaults?.data.defaultOgImage;
+const twitterHandle = defaults?.data.twitterHandle;
 
 const resolvedTitle = title ? `${title} · ${siteTitle}` : siteTitle;
 const resolvedDescription = description ?? siteDescription;
-const resolvedOg = ogImage ?? defaultOgImage;
+const og = ogImage ?? defaultOgImage;
+const resolvedOg = og && absoluteUrl(og, Astro.site!);
 const canonical = canonicalPath
   ? new URL(canonicalPath, Astro.site).toString()
   : Astro.url.toString();
+const robots = robotsMeta({ indexable: __SITE_INDEXABLE__, noindex });
 ---
 
 <!doctype html>
@@ -63,16 +79,36 @@ const canonical = canonicalPath
     <title>{resolvedTitle}</title>
     <meta name="description" content={resolvedDescription} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {robots && <meta name="robots" content={robots} />}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="NUMUN News"
+      href="/news/rss.xml"
+    />
+    <meta property="og:site_name" content={siteTitle} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={resolvedTitle} />
     <meta property="og:description" content={resolvedDescription} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     {resolvedOg && <meta property="og:image" content={resolvedOg} />}
+    {
+      publishedTime && (
+        <meta
+          property="article:published_time"
+          content={publishedTime.toISOString()}
+        />
+      )
+    }
     <meta name="twitter:card" content="summary_large_image" />
+    {twitterHandle && <meta name="twitter:site" content={twitterHandle} />}
     <meta name="twitter:title" content={resolvedTitle} />
     <meta name="twitter:description" content={resolvedDescription} />
     {resolvedOg && <meta name="twitter:image" content={resolvedOg} />}
+    <slot name="head" />
   </head>
   <!--
     Body default is the serif stack (Periódico / Noto Serif) per

@@ -76,6 +76,9 @@ jobs:
           cp -r cms/. cms-dist/
           sed -i "s|__APEX_DOMAIN__|${APEX_DOMAIN}|g" cms-dist/config.yml
           sed -i "s|__GITHUB_REPO__|${GITHUB_REPO}|g" cms-dist/config.yml
+          if [[ "$ENV_NAME" != prod ]]; then
+            printf 'User-agent: *\nDisallow: /\n' > cms-dist/robots.txt
+          fi
           # Sanity-check: no placeholders should survive.
           for token in __APEX_DOMAIN__ __GITHUB_REPO__; do
             if grep -q "$token" cms-dist/config.yml; then

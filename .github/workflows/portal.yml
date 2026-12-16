@@ -111,6 +111,10 @@ jobs:
           VITE_ENV_NAME: ${{ env.ENV }}
           VITE_RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: pnpm --filter @numun/portal build
+      - name: keep crawlers out outside prod
+        if: env.ENV_NAME != 'prod'
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > portal/dist/robots.txt
       - name: sync to S3
         run: |
           aws s3 sync portal/dist/ "s3://$BUCKET/" \

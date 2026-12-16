@@ -14,6 +14,8 @@ const deployed = process.env.DEPLOYED_SITE_URL?.replace(/\/$/, "");
 const builtOrigin = deployed ?? "http://localhost:4321";
 // The environment whose portal the site links to (SITE_APEX).
 const apex = process.env.SITE_APEX ?? "localhost";
+// Only the prod build (and its smoke test) sets SITE_INDEXABLE=true.
+const indexable = process.env.SITE_INDEXABLE === "true";
 
 async function sitemapPaths(): Promise<string[]> {
   const xml = deployed
@@ -79,6 +81,60 @@ test("no internal link or image is broken", async ({ page, request }) => {
   }
   expect(broken).toEqual([]);
   expect(seen.size).toBeGreaterThan(20);
+});
+
+test("only production is open to search engines", async ({ page, request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(robots.headers()["content-type"]).toMatch(/^text\/plain/);
+  const body = await robots.text();
+  await page.goto("/");
+  const meta = page.locator('meta[name="robots"]');
+
+  if (indexable) {
+    expect(body).toContain("User-agent: *\nAllow: /");
+    expect(body).toContain(`Sitemap: ${builtOrigin}/sitemap-index.xml`);
+    await expect(meta).toHaveCount(0);
+    return;
+  }
+  expect(body).toContain("User-agent: *\nDisallow: /");
+  expect(body).not.toContain("Sitemap:");
+  await expect(meta).toHaveAttribute("content", "noindex, nofollow");
+  if (!deployed) {
+    // CloudFront adds this outside prod; deployed runs can race the CDN update.
+    const home = await request.get("/");
+    expect(home.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  }
+});
+
+test("the home page describes NUMUN to search engines and social apps", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const og = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(og).toMatch(new RegExp(`^${builtOrigin}/uploads/`));
+  expect((await request.get(new URL(og!).pathname)).status()).toBe(200);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+    "content",
+    /Model United Nations/,
+  );
+
+  const ld = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ??
+      "{}",
+  );
+  expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual([
+    "Organization",
+    "WebSite",
+  ]);
+  expect(ld["@graph"][0].url).toBe(`${builtOrigin}/`);
+
+  for (const icon of ["/favicon.ico", "/apple-touch-icon.png"]) {
+    expect((await request.get(icon)).status(), icon).toBe(200);
+  }
 });
 
 test("visitors find their way around", async ({ page, step }) => {
