@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"testing"
+	"time"
 
 	"github.com/numun/numun/api/internal/domain"
 	v1 "github.com/numun/numun/api/internal/gen/numun/v1"
@@ -49,5 +50,35 @@ func TestUnchangedRowsAreCountedButNotWritten(t *testing.T) {
 	}
 	if len(updates) != 1 || updates[0].ID != "grace" {
 		t.Fatalf("got updates %+v, want only grace", updates)
+	}
+}
+
+func TestFullSyncNeverRemovesCheckedInDelegates(t *testing.T) {
+	roster := []domain.Delegate{
+		{ID: "alan", FirstName: "Alan", LastName: "Turing", Version: 1},
+		{ID: "ada", FirstName: "Ada", LastName: "Lovelace", Version: 1, CheckedInAt: time.Now()},
+		{ID: "grace", FirstName: "Grace", LastName: "Hopper", Version: 1},
+	}
+	rows := []*v1.PreviewRow{
+		{RowNumber: 1, Input: &v1.DelegateInput{FirstName: "Alan", LastName: "Turing"}},
+	}
+	summary := &v1.PreviewSummary{}
+
+	computeRosterMatches(rows, roster, summary)
+	if got := summary.CheckedInMissing; len(got) != 1 || got[0] != "Ada Lovelace" {
+		t.Fatalf("CheckedInMissing = %v, want [Ada Lovelace]", got)
+	}
+
+	_, _, softDeletes := planWrites(rows, roster, domain.UpsertModeFullSync, "actor", "conf", "del")
+	if len(softDeletes) != 1 || softDeletes[0].ID != "grace" {
+		t.Fatalf("soft-deletes = %+v, want only grace", softDeletes)
+	}
+}
+
+func TestCheckedInMissingErrorListsAFewNames(t *testing.T) {
+	err := checkedInMissingError([]string{"A A", "B B", "C C", "D D", "E E", "F F", "G G"})
+	want := "full sync would remove 7 checked-in delegate(s) (A A, B B, C C, D D, E E and 2 more); add them to the file or use additive mode"
+	if err.Error() != want {
+		t.Fatalf("got %q\nwant %q", err.Error(), want)
 	}
 }
