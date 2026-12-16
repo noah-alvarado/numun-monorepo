@@ -572,7 +572,7 @@ Only the production build is open to search engines: `site.yml` sets `SITE_INDEX
 - **RSS:** `/news/rss.xml`, generated from the News collection sorted by `date DESC`.
 - **robots.txt:** generated at build time. Production allows everything and points at the sitemap; every other build has `Disallow: /` and no sitemap line.
 - **Robots meta:** production pages carry `noindex` only when `seo.noindex` is set. Every non-production page carries `noindex, nofollow`, and CloudFront adds `X-Robots-Tag: noindex, nofollow` to every non-prod response, which covers PDFs and images too (SECURITY.md §3.4).
-- **Portal:** every route serves the `noindex` app shell except `/sign-in`, which gets its own copy (`portal/vite.config.ts`, uploaded as the S3 key `sign-in`) that drops the `noindex` in prod, so the sign-in page can show in search; survey links carry tokens and stay out. The portal's robots.txt allows crawling in prod and blocks it elsewhere, and the site header links to the sign-in page.
+- **Portal:** `noindex` in every environment, prod included: it's an app behind sign-in, and survey links carry tokens. Its robots.txt (written by `portal/vite.config.ts`) allows crawling in prod, so search engines can see the `noindex`, and blocks it elsewhere.
 - **CMS:** always `noindex`; outside prod its deploy also publishes a `Disallow: /` robots.txt.
 - **No analytics scripts** in v1 (per interview default).
 

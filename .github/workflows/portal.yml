@@ -117,14 +117,8 @@ jobs:
             --delete \
             --cache-control "public, max-age=31536000, immutable" \
             --exclude "index.html" \
-            --exclude "sign-in.html" \
-            --exclude "sign-in" \
             --exclude "robots.txt"
           aws s3 cp portal/dist/index.html "s3://$BUCKET/index.html" \
-            --cache-control "public, max-age=60, must-revalidate" \
-            --content-type "text/html; charset=utf-8"
-          # Served for /sign-in instead of the noindex fallback (vite.config.ts).
-          aws s3 cp portal/dist/sign-in.html "s3://$BUCKET/sign-in" \
             --cache-control "public, max-age=60, must-revalidate" \
             --content-type "text/html; charset=utf-8"
           aws s3 cp portal/dist/robots.txt "s3://$BUCKET/robots.txt" \
@@ -134,7 +128,7 @@ jobs:
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "$PortalDistributionId" \
-            --paths "/index.html" "/sign-in" "/robots.txt"
+            --paths "/index.html" "/robots.txt"
       - name: tag release
         env:
           TAG: ${{ steps.version.outputs.tag }}
