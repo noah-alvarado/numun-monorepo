@@ -8,6 +8,7 @@
 import { portalUrl } from "../lib/site-urls";
 
 const registerUrl = portalUrl("/sign-up");
+const signInUrl = portalUrl("/sign-in");
 
 interface NavChild {
   label: string;
@@ -69,6 +70,12 @@ const isActive = (href: string) =>
     </a>
 
     <div class="flex items-center gap-3">
+      <a
+        href={signInUrl}
+        class="hidden text-sm font-medium text-nu-purple hover:underline sm:inline"
+      >
+        Sign in
+      </a>
       <a
         href={registerUrl}
         class="rounded bg-nu-purple px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-nu-purple-700"
