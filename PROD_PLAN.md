@@ -12,7 +12,7 @@ Runbooks referenced: [fresh-environment-deploy.md](docs/runbooks/fresh-environme
 
 - [x] Review the privacy notice (`content/pages/privacy.md`, at `/privacy`). Done 2026-12-14; when it changes, update `lastUpdated`.
 - [ ] Replace every stub and outdated entry in `/content` before the site goes public. As of 2026-12-14:
-  - `leadership/` has the 2026–27 Secretariat (NUMUN XXIV), copied from the live numun.org with their photos. The live site lists Amiya Tess at `outreach_@numun.org`; the entry uses `outreach@numun.org`, which the rest of the site uses. Confirm which is right.
+  - `leadership/` has the 2026–27 Secretariat (NUMUN XXIV), copied from the live numun.org with their photos. The Director of Outreach is at `outreach@numun.org` (the old live site's `outreach_@` is a typo).
   - `travel-team-roster/` is an earlier season's team (some members graduated in 2026), `awards-archive/` is empty, and `past-conferences/` only has NUMUN XXIII.
   - The FAQ, the Secretary-General's letter in `news/`, and the NUMUN XXIII recap were rewritten from the live numun.org; check dates, policies and names against this year's plans.
   - Check `pages/` (home, about, contact, resources, travel team, hosted conference) and `config/` (contact links, footer, SEO defaults) for anything out of date, including the PDFs under `uploads/documents/`.
