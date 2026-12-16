@@ -1,4 +1,6 @@
 ---
+import CmsImage from "./CmsImage.astro";
+
 interface Props {
   conferenceName: string;
   editionNumber: number;
@@ -15,11 +17,12 @@ const { conferenceName, dateRange, image, summary } = Astro.props;
 >
   {
     image && (
-      <img
+      <CmsImage
         src={image.src}
         alt={image.alt}
         class="aspect-[16/9] w-full object-cover"
-        loading="lazy"
+        widths={[400, 800]}
+        sizes="(min-width: 768px) 33vw, 100vw"
       />
     )
   }

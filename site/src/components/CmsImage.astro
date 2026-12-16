@@ -1,0 +1,68 @@
+---
+// A CMS image (/uploads/...). Files in content/uploads go through
+// astro:assets, so visitors get resized WebP with a srcset; anything else
+// renders as a plain <img>.
+import { Image } from "astro:assets";
+import { resolveUpload } from "../lib/uploads";
+
+interface Props {
+  src: string;
+  alt: string;
+  class?: string;
+  // Candidate widths for the srcset; omit to keep the original size.
+  widths?: number[];
+  sizes?: string;
+  // Fixed rendered height in CSS pixels (e.g. logos); doubled for HiDPI.
+  height?: number;
+  loading?: "lazy" | "eager";
+}
+
+const {
+  src,
+  alt,
+  class: className,
+  widths,
+  sizes,
+  height,
+  loading = "lazy",
+} = Astro.props;
+const asset = await resolveUpload(src);
+// Never upscale past the original.
+const usable = asset && widths?.filter((w) => w <= asset.width);
+const fetchpriority = loading === "eager" ? "high" : undefined;
+---
+
+{
+  asset ? (
+    usable && usable.length > 0 ? (
+      <Image
+        src={asset}
+        alt={alt}
+        class={className}
+        widths={usable}
+        sizes={sizes ?? "100vw"}
+        format="webp"
+        loading={loading}
+        fetchpriority={fetchpriority}
+      />
+    ) : (
+      <Image
+        src={asset}
+        alt={alt}
+        class={className}
+        height={height ? Math.min(height * 2, asset.height) : undefined}
+        format="webp"
+        loading={loading}
+        fetchpriority={fetchpriority}
+      />
+    )
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      class={className}
+      loading={loading}
+      fetchpriority={fetchpriority}
+    />
+  )
+}

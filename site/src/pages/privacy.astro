@@ -1,0 +1,33 @@
+---
+import { getEntry, render } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/Container.astro";
+import PageHeader from "../components/PageHeader.astro";
+
+const privacy = await getEntry("privacy", "privacy");
+if (!privacy) throw new Error("content/pages/privacy.md is required");
+const { Content } = await render(privacy);
+const { title, lastUpdated, seo } = privacy.data;
+const updated = lastUpdated.toLocaleDateString("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<Layout
+  title={seo?.title ?? title}
+  description={seo?.description}
+  ogImage={seo?.ogImage}
+  noindex={seo?.noindex}
+  canonicalPath="/privacy"
+>
+  <Container class="py-16">
+    <PageHeader title={title} />
+    <p class="-mt-4 mb-8 text-sm text-nu-black-500">Last updated {updated}</p>
+    <div class="rich-text max-w-3xl">
+      <Content />
+    </div>
+  </Container>
+</Layout>

@@ -7,6 +7,8 @@ legalLinks:
     href: /resources
   - label: FAQ
     href: /faq
+  - label: Privacy
+    href: /privacy
 sponsorLogos:
   - name: Buffett Institute for Global Affairs
     image:

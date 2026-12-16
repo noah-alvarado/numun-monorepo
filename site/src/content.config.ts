@@ -194,6 +194,15 @@ const contact = defineCollection({
   }),
 });
 
+const privacy = defineCollection({
+  loader: glob({ pattern: "privacy.md", base: root("pages") }),
+  schema: z.object({
+    title: z.string(),
+    lastUpdated: z.coerce.date(),
+    seo,
+  }),
+});
+
 // ── folder collections ──────────────────────────────────────────────────────
 
 const leadership = defineCollection({
@@ -462,6 +471,7 @@ export const collections = {
   "travel-team": travelTeam,
   resources,
   contact,
+  privacy,
   leadership,
   news,
   "past-conferences": pastConferences,
