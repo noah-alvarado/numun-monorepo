@@ -37,6 +37,8 @@ const apiEnv = {
   EMAIL_QUEUE_URL: "http://localhost:4566/000000000000/numun-test-email-send",
   EMAIL_UNSUBSCRIBE_BASE_URL: `${API_URL}/v1/email/unsubscribe`,
   EMAIL_UNSUBSCRIBE_SECRET: "dev-unsubscribe-secret-not-for-prod",
+  // base64 of "numun-dev-session-key-not-secret".
+  SESSION_TOKEN_KEY: "bnVtdW4tZGV2LXNlc3Npb24ta2V5LW5vdC1zZWNyZXQ=",
   PORTAL_BASE_URL: PORTAL_URL,
   ASSETS_BASE_URL: "http://localhost:4566/numun-test-assets",
   DEV_SHEETS_ORIGIN: FAKES_URL,

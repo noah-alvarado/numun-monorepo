@@ -12,9 +12,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	ddbtypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/google/uuid"
 
 	"github.com/numun/numun/api/internal/domain"
@@ -38,6 +42,9 @@ func testClient(t *testing.T) *store.Client {
 	c, err := store.New(context.Background())
 	if err != nil {
 		t.Fatalf("new client: %v", err)
+	}
+	if c.Tokens, err = store.NewTokenCipher(make([]byte, 32)); err != nil {
+		t.Fatalf("token cipher: %v", err)
 	}
 	return c
 }
@@ -146,6 +153,46 @@ func TestSessionLifecycle(t *testing.T) {
 	}
 	if _, err := c.GetSession(ctx, s.ID); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("after delete: want ErrNotFound, got %v", err)
+	}
+}
+
+func TestSessionTokensAreSealedAtRest(t *testing.T) {
+	ctx := context.Background()
+	c := testClient(t)
+
+	s := domain.Session{
+		ID:                newID(t),
+		UserID:            newID(t),
+		RefreshToken:      "rt-secret",
+		CachedAccessToken: "at-secret",
+		ExpiresAt:         time.Now().Add(time.Hour).UTC(),
+	}
+	if err := c.PutSession(ctx, s); err != nil {
+		t.Fatalf("put session: %v", err)
+	}
+	out, err := c.DDB.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(c.Table),
+		Key: map[string]ddbtypes.AttributeValue{
+			"PK": &ddbtypes.AttributeValueMemberS{Value: "SESSION#" + s.ID},
+			"SK": &ddbtypes.AttributeValueMemberS{Value: "META"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("raw get: %v", err)
+	}
+	for _, attr := range []string{"refreshToken", "cachedAccessToken"} {
+		v, _ := out.Item[attr].(*ddbtypes.AttributeValueMemberS)
+		if v == nil || !strings.HasPrefix(v.Value, "v1.") || strings.Contains(v.Value, "secret") {
+			t.Fatalf("%s stored as %v, want a sealed value", attr, out.Item[attr])
+		}
+	}
+
+	rotated := *c
+	if rotated.Tokens, err = store.NewTokenCipher([]byte(strings.Repeat("k", 32))); err != nil {
+		t.Fatalf("token cipher: %v", err)
+	}
+	if _, err := rotated.GetSession(ctx, s.ID); !errors.Is(err, store.ErrSessionUnreadable) || !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("other key: want ErrSessionUnreadable (an ErrNotFound), got %v", err)
 	}
 }
 

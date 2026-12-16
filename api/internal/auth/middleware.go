@@ -144,6 +144,9 @@ func New(cfg MiddlewareConfig) func(http.Handler) http.Handler {
 			sess, err := cfg.Store.GetSession(r.Context(), cookie.Value)
 			if err != nil {
 				if errors.Is(err, store.ErrNotFound) {
+					if errors.Is(err, store.ErrSessionUnreadable) {
+						cfg.Logger.Warn("session tokens unreadable; signing out", "err", err)
+					}
 					clearAuthCookies(w)
 					writeStatus(w, http.StatusUnauthorized, "session not found")
 					return

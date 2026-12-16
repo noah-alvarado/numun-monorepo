@@ -30,6 +30,9 @@ type Client struct {
 	Table         string
 	S3            *s3.Client
 	UploadsBucket string
+	// Tokens seals Session tokens. Only cmd/api sets it; session methods
+	// fail with ErrNoTokenCipher without it.
+	Tokens *TokenCipher
 }
 
 // New builds a Client from the ambient AWS config. When AWS_ENDPOINT_URL_DYNAMODB

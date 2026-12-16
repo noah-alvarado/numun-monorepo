@@ -68,6 +68,15 @@ func main() {
 		logger.Error("init store", "err", err)
 		os.Exit(1)
 	}
+	tokens, ephemeral, err := store.LoadTokenCipher(ctx)
+	if err != nil {
+		logger.Error("init session token key", "err", err)
+		os.Exit(1)
+	}
+	if ephemeral {
+		logger.Warn("dev: SESSION_TOKEN_KEY unset; using a random key, so sessions end when the API restarts")
+	}
+	st.Tokens = tokens
 	cog, err := auth.NewCognito(ctx)
 	if err != nil {
 		logger.Error("init cognito", "err", err)

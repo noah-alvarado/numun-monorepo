@@ -241,6 +241,11 @@ Resources:
           #     --value "<32-byte random>" --type SecureString
           EMAIL_QUEUE_URL: !Ref EmailSendQueue
           EMAIL_CONFIGURATION_SET: !Ref EmailConfigurationSet
+          # The Session token key is read from SSM SecureString
+          # /numun/${Env}/session/token_key at cold start; the API won't start
+          # without it. Create it before the first deploy:
+          #   aws ssm put-parameter --name /numun/${Env}/session/token_key \
+          #     --value "$(openssl rand -base64 32)" --type SecureString
           PORTAL_BASE_URL: !If
             - HasSubdomain
             - !Sub "https://portal.${EnvSubdomain}.${RootDomain}"

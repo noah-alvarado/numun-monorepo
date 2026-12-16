@@ -34,6 +34,9 @@ func testStore(t *testing.T) *store.Client {
 	if err != nil {
 		t.Fatalf("new store: %v", err)
 	}
+	if c.Tokens, err = store.NewTokenCipher(make([]byte, 32)); err != nil {
+		t.Fatalf("token cipher: %v", err)
+	}
 	return c
 }
 
