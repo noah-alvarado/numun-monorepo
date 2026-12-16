@@ -219,6 +219,13 @@ export default function DelegateImportPreview() {
             delegates in this delegation that are not present in this file.
             Soft-deleted rows can be restored by staff.
           </p>
+          <Show when={summary?.checkedInMissing.length}>
+            <p class="mt-3 rounded bg-red-50 p-3 text-sm text-red-900">
+              <strong>Full sync can't run:</strong> these delegates have checked
+              in but aren't in this file: {summary!.checkedInMissing.join(", ")}
+              . Add them to the file or use Additive.
+            </p>
+          </Show>
         </Show>
       </section>
 

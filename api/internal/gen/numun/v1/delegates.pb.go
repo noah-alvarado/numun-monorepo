@@ -637,8 +637,12 @@ type PreviewSummary struct {
 	// Rows that match an existing delegate with no field changes. Counted
 	// separately from update_count; committing them writes nothing.
 	UnchangedCount int32 `protobuf:"varint,10,opt,name=unchanged_count,json=unchangedCount,proto3" json:"unchanged_count,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Checked-in delegates that no row matches, as "First Last". Full sync
+	// refuses to commit while any are listed, since it would delete their
+	// attendance (BULK_IMPORT.md §6.2).
+	CheckedInMissing []string `protobuf:"bytes,11,rep,name=checked_in_missing,json=checkedInMissing,proto3" json:"checked_in_missing,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *PreviewSummary) Reset() {
@@ -739,6 +743,13 @@ func (x *PreviewSummary) GetUnchangedCount() int32 {
 		return x.UnchangedCount
 	}
 	return 0
+}
+
+func (x *PreviewSummary) GetCheckedInMissing() []string {
+	if x != nil {
+		return x.CheckedInMissing
+	}
+	return nil
 }
 
 // CommitSummary — final counters returned by UpsertDelegatesBulk. Mirrors
@@ -2755,7 +2766,7 @@ const file_numun_v1_delegates_proto_rawDesc = "" +
 	"\x05match\"/\n" +
 	"\tFieldDiff\x12\x10\n" +
 	"\x03old\x18\x01 \x01(\tR\x03old\x12\x10\n" +
-	"\x03new\x18\x02 \x01(\tR\x03new\"\x83\x03\n" +
+	"\x03new\x18\x02 \x01(\tR\x03new\"\xb1\x03\n" +
 	"\x0ePreviewSummary\x12!\n" +
 	"\fparsed_count\x18\x01 \x01(\x05R\vparsedCount\x12\x1f\n" +
 	"\vvalid_count\x18\x02 \x01(\x05R\n" +
@@ -2769,7 +2780,8 @@ const file_numun_v1_delegates_proto_rawDesc = "" +
 	"\x0fignored_columns\x18\b \x03(\tR\x0eignoredColumns\x12*\n" +
 	"\x11soft_delete_count\x18\t \x01(\x05R\x0fsoftDeleteCount\x12'\n" +
 	"\x0funchanged_count\x18\n" +
-	" \x01(\x05R\x0eunchangedCount\"\xe0\x02\n" +
+	" \x01(\x05R\x0eunchangedCount\x12,\n" +
+	"\x12checked_in_missing\x18\v \x03(\tR\x10checkedInMissing\"\xe0\x02\n" +
 	"\rCommitSummary\x12!\n" +
 	"\fcreate_count\x18\x01 \x01(\x05R\vcreateCount\x12!\n" +
 	"\fupdate_count\x18\x02 \x01(\x05R\vupdateCount\x12*\n" +

@@ -281,6 +281,9 @@ func (s *DelegateService) UpsertDelegatesBulk(ctx context.Context, req *connect.
 	// Recompute matches against current roster.
 	summary := &v1.PreviewSummary{ParsedCount: int32(len(previewRows))}
 	computeRosterMatches(previewRows, roster, summary)
+	if mode == domain.UpsertModeFullSync && len(summary.CheckedInMissing) > 0 {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, checkedInMissingError(summary.CheckedInMissing))
+	}
 
 	creates, updates, softDeletes := planWrites(previewRows, roster, mode, caller.UserID, preview.ConferenceID, delID)
 	totalOps := len(creates) + len(updates) + len(softDeletes)
@@ -605,16 +608,25 @@ func chunkOps(creates []domain.Delegate, updates []store.DelegateUpdate, softDel
 // computeRosterMatches sets PreviewRow.Match to Create or Update against the
 // live roster. Same-upload Conflict matches are preserved if already set.
 // Also populates summary's create/update/unchanged/match-by-* counts (an
-// Update match with an empty diff counts as unchanged), and its
-// soft-delete count with how many roster delegates the rows leave unmatched,
-// i.e. what Full sync would soft-delete (BULK_IMPORT.md §5).
+// Update match with an empty diff counts as unchanged), its soft-delete count
+// with how many roster delegates the rows leave unmatched, i.e. what Full
+// sync would soft-delete (BULK_IMPORT.md §5), and the checked-in delegates
+// among those.
 func computeRosterMatches(rows []*v1.PreviewRow, roster []domain.Delegate, summary *v1.PreviewSummary) {
 	byKey := make(map[string]domain.Delegate, len(roster))
 	for _, d := range roster {
 		byKey[delegateDedupeKey(d)] = d
 	}
 	matched := make(map[string]bool, len(roster))
-	defer func() { summary.SoftDeleteCount = int32(len(roster) - len(matched)) }()
+	defer func() {
+		summary.SoftDeleteCount = int32(len(roster) - len(matched))
+		summary.CheckedInMissing = nil
+		for _, d := range roster {
+			if !matched[d.ID] && !d.CheckedInAt.IsZero() {
+				summary.CheckedInMissing = append(summary.CheckedInMissing, strings.TrimSpace(d.FirstName+" "+d.LastName))
+			}
+		}
+	}()
 	for _, r := range rows {
 		if _, isConflict := r.Match.(*v1.PreviewRow_Conflict); isConflict {
 			continue
@@ -742,7 +754,9 @@ func planWrites(rows []*v1.PreviewRow, roster []domain.Delegate, mode domain.Ups
 	var softDeletes []store.DelegateSoftDelete
 	if mode == domain.UpsertModeFullSync {
 		for _, d := range roster {
-			if touched[d.ID] {
+			// Commit refuses first; this keeps Resume from deleting a
+			// delegate checked in after the import started.
+			if touched[d.ID] || !d.CheckedInAt.IsZero() {
 				continue
 			}
 			softDeletes = append(softDeletes, store.DelegateSoftDelete{
@@ -763,6 +777,18 @@ func findRoster(roster []domain.Delegate, id string) *domain.Delegate {
 		}
 	}
 	return nil
+}
+
+func checkedInMissingError(names []string) error {
+	shown := names
+	if len(shown) > 5 {
+		shown = shown[:5]
+	}
+	list := strings.Join(shown, ", ")
+	if more := len(names) - len(shown); more > 0 {
+		list += fmt.Sprintf(" and %d more", more)
+	}
+	return fmt.Errorf("full sync would remove %d checked-in delegate(s) (%s); add them to the file or use additive mode", len(names), list)
 }
 
 func domainUpsertMode(m v1.UpsertMode) domain.UpsertMode {

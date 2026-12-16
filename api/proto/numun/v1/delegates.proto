@@ -103,6 +103,10 @@ message PreviewSummary {
   // Rows that match an existing delegate with no field changes. Counted
   // separately from update_count; committing them writes nothing.
   int32 unchanged_count = 10;
+  // Checked-in delegates that no row matches, as "First Last". Full sync
+  // refuses to commit while any are listed, since it would delete their
+  // attendance (BULK_IMPORT.md §6.2).
+  repeated string checked_in_missing = 11;
 }
 
 // UpsertMode — additive (default) vs. full-sync (destructive). See
