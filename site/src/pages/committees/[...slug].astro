@@ -4,6 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import Container from "../../components/Container.astro";
 import StaffList from "../../components/StaffList.astro";
 import ChairLetter from "../../components/ChairLetter.astro";
+import CmsImage from "../../components/CmsImage.astro";
 
 export async function getStaticPaths() {
   const entries = await getCollection("background-guides");
@@ -39,10 +40,13 @@ const typeLabel = d.committeeType === "crisis" ? "Crisis" : "General assembly";
 
     {
       d.headerImage && (
-        <img
+        <CmsImage
           src={d.headerImage.src}
           alt={d.headerImage.alt}
           class="mt-4 aspect-[21/9] w-full rounded-lg object-cover"
+          widths={[640, 1024, 1600]}
+          sizes="(min-width: 1280px) 1200px, 100vw"
+          loading="eager"
         />
       )
     }

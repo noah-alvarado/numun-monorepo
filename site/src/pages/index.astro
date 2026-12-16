@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from "astro:content";
 import Layout from "../layouts/Layout.astro";
+import CmsImage from "../components/CmsImage.astro";
 import { portalUrl } from "../lib/site-urls";
 
 import activeConference from "../data/active-conference";
@@ -56,10 +57,13 @@ const conf = activeConference;
           }
         </div>
       </div>
-      <img
+      <CmsImage
         src={hero.image.src}
         alt={hero.image.alt}
         class="rounded-lg shadow max-w-md w-full"
+        widths={[448, 896]}
+        sizes="(min-width: 768px) 448px, 100vw"
+        loading="eager"
       />
     </section>
 
@@ -100,7 +104,13 @@ const conf = activeConference;
               href={s.ctaHref}
               class="rounded border border-nu-purple-200 bg-white p-4 transition hover:border-nu-purple-400"
             >
-              <img src={s.image.src} alt={s.image.alt} class="rounded mb-3" />
+              <CmsImage
+                src={s.image.src}
+                alt={s.image.alt}
+                class="rounded mb-3"
+                widths={[400, 800]}
+                sizes="(min-width: 768px) 33vw, 100vw"
+              />
               <h3 class="font-display text-lg font-semibold text-nu-purple">
                 {s.label}
               </h3>

@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import Container from "../../components/Container.astro";
+import CmsImage from "../../components/CmsImage.astro";
 
 export async function getStaticPaths() {
   const entries = await getCollection("news");
@@ -51,10 +52,13 @@ const dateStr = date.toLocaleDateString("en-US", {
 
       {
         heroImage && (
-          <img
+          <CmsImage
             src={heroImage.src}
             alt={heroImage.alt}
             class="mt-6 aspect-[16/9] w-full rounded-lg object-cover"
+            widths={[640, 1024, 1600]}
+            sizes="(min-width: 1280px) 1200px, 100vw"
+            loading="eager"
           />
         )
       }

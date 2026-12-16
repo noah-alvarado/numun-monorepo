@@ -1,5 +1,6 @@
 ---
 import { asAccent, accentStrip } from "../lib/accent";
+import CmsImage from "./CmsImage.astro";
 
 interface Props {
   name: string;
@@ -19,11 +20,12 @@ const a = asAccent(accent);
   <div class:list={["h-1.5", accentStrip[a]]}></div>
   {
     image && (
-      <img
+      <CmsImage
         src={image.src}
         alt={image.alt}
         class="aspect-square w-full object-cover"
-        loading="lazy"
+        widths={[256, 512]}
+        sizes="(min-width: 768px) 25vw, 50vw"
       />
     )
   }

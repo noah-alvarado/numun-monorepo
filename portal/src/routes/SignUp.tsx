@@ -3,6 +3,7 @@ import { A, useNavigate } from "@solidjs/router";
 
 import { cognitoMessage, signUp } from "@/lib/cognito";
 import { normalizePhone } from "@/lib/phone";
+import { privacyUrl } from "@/lib/site";
 
 export default function SignUp() {
   const [email, setEmail] = createSignal("");
@@ -140,6 +141,13 @@ export default function SignUp() {
               class="mt-1 block w-full rounded border border-nu-purple-200 px-3 py-2"
             />
           </label>
+          <p class="text-xs text-nu-purple-700">
+            NUMUN uses this information to run the conference. See our{" "}
+            <a href={privacyUrl} class="underline">
+              privacy notice
+            </a>
+            .
+          </p>
           <button
             type="submit"
             disabled={pending()}

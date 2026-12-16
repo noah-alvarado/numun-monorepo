@@ -2,6 +2,7 @@
 // Site-wide footer. Sourced from /content/config/footer.md and
 // /content/config/contact-links.md (both CMS-editable singletons).
 import { getEntry } from "astro:content";
+import CmsImage from "./CmsImage.astro";
 
 const footerEntry = await getEntry("footer", "footer");
 const contactEntry = await getEntry("contact-links", "contact-links");
@@ -99,10 +100,11 @@ const platformLabel: Record<string, string> = {
           <ul class="mt-3 flex flex-wrap items-center gap-6">
             {f.sponsorLogos.map((s) => {
               const logo = (
-                <img
+                <CmsImage
                   src={s.image.src}
                   alt={s.image.alt}
                   class="h-10 w-auto opacity-80"
+                  height={40}
                 />
               );
               return (

@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import Container from "../../components/Container.astro";
 import PageHeader from "../../components/PageHeader.astro";
+import CmsImage from "../../components/CmsImage.astro";
 
 const all = await getCollection("past-conferences");
 const sorted = [...all].sort(
@@ -35,11 +36,12 @@ const sorted = [...all].sort(
             class="group block overflow-hidden rounded-lg border border-nu-purple-100 bg-white transition hover:shadow-md"
           >
             {c.data.heroImage && (
-              <img
+              <CmsImage
                 src={c.data.heroImage.src}
                 alt={c.data.heroImage.alt}
                 class="aspect-[16/9] w-full object-cover"
-                loading="lazy"
+                widths={[400, 800]}
+                sizes="(min-width: 768px) 33vw, 100vw"
               />
             )}
             <div class="p-5">

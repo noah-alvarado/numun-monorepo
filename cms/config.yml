@@ -515,6 +515,49 @@ collections:
                   required: false,
                 }
 
+      # -- privacy.md -------------------------------------------------------
+      # Required before launch (SECURITY.md §8). Bump lastUpdated with every
+      # change to how data is handled.
+      - name: privacy
+        label: Privacy notice
+        file: content/pages/privacy.md
+        fields:
+          - { name: title, label: Title, widget: string }
+          - {
+              name: lastUpdated,
+              label: Last updated,
+              widget: datetime,
+              date_format: "YYYY-MM-DD",
+              time_format: false,
+              format: "YYYY-MM-DD",
+            }
+          - { name: body, label: Body, widget: markdown }
+          - name: seo
+            label: SEO
+            widget: object
+            fields:
+              - {
+                  name: title,
+                  label: SEO title,
+                  widget: string,
+                  required: false,
+                  pattern: ["^.{0,70}$", "Max 70 characters"],
+                }
+              - {
+                  name: description,
+                  label: SEO description,
+                  widget: string,
+                  required: false,
+                  pattern: ["^.{0,200}$", "Max 200 characters"],
+                }
+              - {
+                  name: noindex,
+                  label: Hide from search engines,
+                  widget: boolean,
+                  default: false,
+                  required: false,
+                }
+
   # -------------------------------------------------------------------------
   # Leadership — folder collection (CMS_CONTENT_MODEL.md §4.2)
   # -------------------------------------------------------------------------

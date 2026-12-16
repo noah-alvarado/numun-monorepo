@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import Container from "../../components/Container.astro";
+import CmsImage from "../../components/CmsImage.astro";
 
 export async function getStaticPaths() {
   const entries = await getCollection("past-conferences");
@@ -48,10 +49,13 @@ const d = entry.data;
 
     {
       d.heroImage && (
-        <img
+        <CmsImage
           src={d.heroImage.src}
           alt={d.heroImage.alt}
           class="mt-6 aspect-[21/9] w-full rounded-lg object-cover"
+          widths={[640, 1024, 1600]}
+          sizes="(min-width: 1280px) 1200px, 100vw"
+          loading="eager"
         />
       )
     }
@@ -92,11 +96,12 @@ const d = entry.data;
           <div class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
             {d.photoGallery.map((p) => (
               <figure>
-                <img
+                <CmsImage
                   src={p.image.src}
                   alt={p.image.alt}
                   class="aspect-square w-full rounded object-cover"
-                  loading="lazy"
+                  widths={[300, 600]}
+                  sizes="(min-width: 768px) 25vw, 50vw"
                 />
                 {p.caption && (
                   <figcaption class="mt-1 text-xs text-nu-black-500">

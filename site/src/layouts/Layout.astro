@@ -2,13 +2,10 @@
 // Site-wide layout. Reads SEO defaults from /content/config/seo-defaults.md
 // at build time and applies per-page `seo` overrides when present.
 //
-// CMS images: Decap writes paths like `/uploads/<...>` that resolve at
-// runtime relative to the site origin. We render those via plain <img>
-// tags (no build-time optimization since the binaries aren't bundled).
-// Upgrade path: if we host originals on a CDN/CMS and want Astro to
-// optimize them at build, configure `image.remotePatterns` in
-// astro.config.mjs and switch to `<Image src={remoteUrl} ...>` per
-// https://docs.astro.build/en/guides/images/#using-images-from-a-cms-or-cdn
+// CMS images: Decap writes paths like `/uploads/<...>`. Pages render them
+// with components/CmsImage.astro, which optimizes files found in
+// content/uploads at build time and falls back to a plain <img> otherwise.
+// Open Graph images keep the original /uploads URL.
 
 import { getEntry } from "astro:content";
 

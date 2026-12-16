@@ -152,6 +152,14 @@ test("responses carry the site's headers, types and redirects", async ({
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
 
+  const securityTxt = await request.get("/.well-known/security.txt");
+  expect(securityTxt.status()).toBe(200);
+  expect(securityTxt.headers()["content-type"]).toMatch(/^text\/plain/);
+  const contact = await securityTxt.text();
+  expect(contact).toContain("Contact: mailto:security@numun.org");
+  const expires = /^Expires: (.+)$/m.exec(contact)?.[1] ?? "";
+  expect(Date.parse(expires)).toBeGreaterThan(Date.now());
+
   const portal = await request.get("/portal/delegation", { maxRedirects: 0 });
   expect(portal.status()).toBe(301);
   expect(portal.headers()["location"]).toBe(
