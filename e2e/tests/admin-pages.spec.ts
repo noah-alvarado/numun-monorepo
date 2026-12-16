@@ -32,6 +32,9 @@ test("admin creates a conference and can't open a second one", async ({
       dialog().getByText("The conference must end after it starts."),
     ).toBeVisible();
     await dialog().getByLabel("Ends").fill("2031-04-05");
+    await dialog()
+      .getByLabel(/Secretary-General/)
+      .fill("E2E Signatory");
     await dialog().getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(`Created ${name}.`)).toBeVisible();
     await expect(row()).toContainText("Draft");
@@ -47,6 +50,9 @@ test("admin creates a conference and can't open a second one", async ({
       dialog().getByLabel("Status").locator("option:checked"),
     ).toHaveText("Draft");
     await expect(dialog().getByLabel("Starts")).toHaveValue("2031-04-03");
+    await expect(dialog().getByLabel(/Secretary-General/)).toHaveValue(
+      "E2E Signatory",
+    );
     await dialog()
       .getByLabel("Status")
       .selectOption({ label: "Open for registration" });
@@ -61,6 +67,12 @@ test("admin creates a conference and can't open a second one", async ({
     await dialog().getByRole("button", { name: "Save" }).click();
     await expect(dialog()).toBeHidden();
     await expect(row()).toContainText("Closed");
+    await row()
+      .getByRole("button", { name: `Edit ${name}` })
+      .click();
+    await expect(dialog().getByLabel(/Secretary-General/)).toHaveValue(
+      "E2E Signatory",
+    );
   });
 });
 

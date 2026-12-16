@@ -35,7 +35,12 @@ type Draft = {
   startsOn: string;
   endsOn: string;
   status: Conference_Status;
+  secretaryGeneral: string;
 };
+
+// The metadata key certificates print under the signature line
+// (SignatoryMetadataKey in api/internal/handlers/certificates.go).
+const SIGNATORY_KEY = "secretaryGeneral";
 
 const day = (c: Conference, which: "startsAt" | "endsAt") => {
   const ts = c[which];
@@ -97,6 +102,7 @@ export default function AdminConferences() {
             startsOn: "",
             endsOn: "",
             status: Conference_Status.DRAFT,
+            secretaryGeneral: "",
           }
         : {
             name: target.name,
@@ -105,6 +111,7 @@ export default function AdminConferences() {
             startsOn: day(target, "startsAt"),
             endsOn: day(target, "endsAt"),
             status: target.status,
+            secretaryGeneral: target.metadata[SIGNATORY_KEY] ?? "",
           },
     );
   }
@@ -119,6 +126,14 @@ export default function AdminConferences() {
       setFormError("The conference must end after it starts.");
       return;
     }
+    // Metadata is replaced wholesale, so carry the other keys over.
+    const metadata: Record<string, string> = {
+      ...(target && target !== "new" ? target.metadata : {}),
+    };
+    delete metadata[SIGNATORY_KEY];
+    if (d.secretaryGeneral.trim()) {
+      metadata[SIGNATORY_KEY] = d.secretaryGeneral.trim();
+    }
     const fields = {
       name: d.name.trim(),
       editionNumber: Number(d.editionNumber),
@@ -126,6 +141,7 @@ export default function AdminConferences() {
       startsAt: timestampFromDate(new Date(`${d.startsOn}T00:00:00Z`)),
       endsAt: timestampFromDate(new Date(`${d.endsOn}T00:00:00Z`)),
       status: d.status,
+      metadata,
     };
     setBusy(true);
     setFormError(null);
@@ -137,6 +153,7 @@ export default function AdminConferences() {
         await conferenceClient.updateConference({
           conferenceId: target.id,
           ...fields,
+          metadataSet: true,
           expectedVersion: target.version,
         });
         setNotice(`Saved ${fields.name}.`);
@@ -325,6 +342,20 @@ export default function AdminConferences() {
                     {([v, label]) => <option value={String(v)}>{label}</option>}
                   </For>
                 </select>
+              </label>
+              <label class="col-span-2 block">
+                <span class="text-xs text-nu-purple-700">
+                  Secretary-General (printed on certificates; leave blank to
+                  sign by hand)
+                </span>
+                <input
+                  maxLength={100}
+                  value={d().secretaryGeneral}
+                  onInput={(e) =>
+                    set({ secretaryGeneral: e.currentTarget.value })
+                  }
+                  class={input}
+                />
               </label>
               <Show when={formError()}>
                 {(e) => (

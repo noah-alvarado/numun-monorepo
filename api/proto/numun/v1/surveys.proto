@@ -1,0 +1,165 @@
+syntax = "proto3";
+
+package numun.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// Post-conference feedback surveys (API.md §10.16). Staff-admins
+// write them; advisors answer in the portal; delegates, who have no accounts,
+// answer anonymously through a link carrying the survey's public token
+// (PublicService.GetPublicSurvey / SubmitPublicSurveyResponse).
+
+enum SurveyAudience {
+  SURVEY_AUDIENCE_UNSPECIFIED = 0;
+  SURVEY_AUDIENCE_ADVISORS = 1;
+  SURVEY_AUDIENCE_DELEGATES = 2;
+  SURVEY_AUDIENCE_BOTH = 3;
+}
+
+enum SurveyStatus {
+  SURVEY_STATUS_UNSPECIFIED = 0;
+  // Only staff-admins see it.
+  SURVEY_STATUS_DRAFT = 1;
+  SURVEY_STATUS_OPEN = 2;
+  // Visible to staff-admins; takes no more responses.
+  SURVEY_STATUS_CLOSED = 3;
+}
+
+enum SurveyQuestionKind {
+  SURVEY_QUESTION_KIND_UNSPECIFIED = 0;
+  // An integer from 1 to 5.
+  SURVEY_QUESTION_KIND_RATING = 1;
+  SURVEY_QUESTION_KIND_TEXT = 2;
+  // One of the question's options.
+  SURVEY_QUESTION_KIND_CHOICE = 3;
+}
+
+message SurveyQuestion {
+  // Assigned by the server from the question's position ("q1", "q2", …).
+  // Questions can't change once a survey has responses, so ids stay stable.
+  string id = 1;
+  string prompt = 2 [(buf.validate.field).string = {min_len: 1, max_len: 300}];
+  SurveyQuestionKind kind = 3 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  bool required = 4;
+  // Choice questions only: 2–10 options.
+  repeated string options = 5 [(buf.validate.field).repeated = {max_items: 10, items: {string: {min_len: 1, max_len: 100}}}];
+}
+
+message Survey {
+  string id = 1;
+  string conference_id = 2;
+  string title = 3;
+  string intro = 4;
+  SurveyAudience audience = 5;
+  SurveyStatus status = 6;
+  repeated SurveyQuestion questions = 7;
+  // Token for the delegate link /s/<id>?t=<token>. Set for staff-admins, and
+  // for advisors when delegates are in the audience so they can pass it on.
+  string public_token = 8;
+  int32 response_count = 9;
+  // For advisors: whether the caller has answered.
+  bool answered = 10;
+
+  int32 version = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message SurveyAnswer {
+  string question_id = 1 [(buf.validate.field).string.min_len = 1];
+  int32 rating = 2;
+  string text = 3 [(buf.validate.field).string.max_len = 2000];
+  string choice = 4 [(buf.validate.field).string.max_len = 100];
+}
+
+message SurveyQuestionResult {
+  string question_id = 1;
+  int32 answer_count = 2;
+  // Rating questions: how many gave each score, index 0 = 1 … index 4 = 5.
+  repeated int32 rating_counts = 3;
+  double rating_average = 4;
+  // Choice questions: count per option, in the question's option order.
+  repeated int32 option_counts = 5;
+  // Text questions: the answers, newest first.
+  repeated string texts = 6;
+}
+
+// SurveyService — staff-admins manage surveys and read results; advisors list
+// and answer the open ones addressed to them.
+service SurveyService {
+  // Staff-admins: every survey (drafts too). Advisors: open surveys for
+  // advisors in conferences where they advise a delegation.
+  rpc ListSurveys(ListSurveysRequest) returns (ListSurveysResponse) {}
+  rpc GetSurvey(GetSurveyRequest) returns (GetSurveyResponse) {}
+  rpc CreateSurvey(CreateSurveyRequest) returns (CreateSurveyResponse) {}
+  rpc UpdateSurvey(UpdateSurveyRequest) returns (UpdateSurveyResponse) {}
+  rpc DeleteSurvey(DeleteSurveyRequest) returns (DeleteSurveyResponse) {}
+  // Advisors answer once per survey.
+  rpc SubmitSurveyResponse(SubmitSurveyResponseRequest) returns (SubmitSurveyResponseResponse) {}
+  rpc GetSurveyResults(GetSurveyResultsRequest) returns (GetSurveyResultsResponse) {}
+}
+
+message ListSurveysRequest {
+  // Optional; empty lists every conference's surveys.
+  string conference_id = 1;
+}
+message ListSurveysResponse {
+  repeated Survey items = 1;
+}
+
+message GetSurveyRequest {
+  string survey_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+message GetSurveyResponse {
+  Survey survey = 1;
+}
+
+message CreateSurveyRequest {
+  string conference_id = 1 [(buf.validate.field).string.min_len = 1];
+  string title = 2 [(buf.validate.field).string = {min_len: 1, max_len: 200}];
+  string intro = 3 [(buf.validate.field).string.max_len = 2000];
+  SurveyAudience audience = 4 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  repeated SurveyQuestion questions = 5 [(buf.validate.field).repeated = {min_items: 1, max_items: 30}];
+}
+message CreateSurveyResponse {
+  Survey survey = 1;
+}
+
+message UpdateSurveyRequest {
+  string survey_id = 1 [(buf.validate.field).string.min_len = 1];
+  optional string title = 2 [(buf.validate.field).string = {min_len: 1, max_len: 200}];
+  optional string intro = 3 [(buf.validate.field).string.max_len = 2000];
+  optional SurveyAudience audience = 4 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  optional SurveyStatus status = 5 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  // Replaces every question when questions_set is true. Refused once the
+  // survey has responses.
+  repeated SurveyQuestion questions = 6 [(buf.validate.field).repeated.max_items = 30];
+  bool questions_set = 7;
+  int32 expected_version = 10 [(buf.validate.field).int32.gt = 0];
+}
+message UpdateSurveyResponse {
+  Survey survey = 1;
+}
+
+message DeleteSurveyRequest {
+  string survey_id = 1 [(buf.validate.field).string.min_len = 1];
+  int32 expected_version = 2 [(buf.validate.field).int32.gt = 0];
+}
+message DeleteSurveyResponse {}
+
+message SubmitSurveyResponseRequest {
+  string survey_id = 1 [(buf.validate.field).string.min_len = 1];
+  repeated SurveyAnswer answers = 2 [(buf.validate.field).repeated.max_items = 30];
+}
+message SubmitSurveyResponseResponse {}
+
+message GetSurveyResultsRequest {
+  string survey_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+message GetSurveyResultsResponse {
+  Survey survey = 1;
+  int32 advisor_responses = 2;
+  int32 delegate_responses = 3;
+  repeated SurveyQuestionResult questions = 4;
+}

@@ -259,6 +259,10 @@ func buildHandler(logger *slog.Logger, st *store.Client, cog *auth.Cognito, ver 
 	emailHealthPath, emailHealthHandler := numunv1connect.NewEmailHealthServiceHandler(emailHealthSvc, opts)
 	mux.Handle(emailHealthPath, emailHealthHandler)
 
+	surveySvc := &handlers.SurveyService{Store: st, Scoper: scoper, Logger: logger}
+	surveyPath, surveyHandler := numunv1connect.NewSurveyServiceHandler(surveySvc, opts)
+	mux.Handle(surveyPath, surveyHandler)
+
 	// List-Unsubscribe one-click handler. Outside the Connect router; auth
 	// middleware below carves out /v1/email/unsubscribe via the public-paths
 	// allowlist so a logged-out click still works. EMAIL.md §2.2.
@@ -269,6 +273,9 @@ func buildHandler(logger *slog.Logger, st *store.Client, cog *auth.Cognito, ver 
 	// the same mux. Auth + CSRF middleware below covers them.
 	exportRoutes := &handlers.ExportRoutes{Store: st, Scoper: scoper, Logger: logger}
 	exportRoutes.Register(mux)
+
+	certificateRoutes := &handlers.CertificateRoutes{Store: st, Scoper: scoper, Logger: logger}
+	certificateRoutes.Register(mux)
 
 	pubSvc := &handlers.PublicService{Store: st, Logger: logger}
 	pubPath, pubHandler := numunv1connect.NewPublicServiceHandler(pubSvc, opts)

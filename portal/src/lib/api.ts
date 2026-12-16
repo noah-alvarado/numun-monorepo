@@ -30,6 +30,7 @@ import { PaymentService } from "@/gen/numun/v1/payments_pb";
 import { AnnouncementService } from "@/gen/numun/v1/announcements_pb";
 import { EmailHealthService } from "@/gen/numun/v1/email_health_pb";
 import { AwardService } from "@/gen/numun/v1/awards_pb";
+import { SurveyService } from "@/gen/numun/v1/surveys_pb";
 import { createIdempotencyInterceptor } from "@/lib/idempotency";
 
 const baseUrl =
@@ -102,6 +103,7 @@ export const paymentClient = createClient(PaymentService, transport);
 export const announcementClient = createClient(AnnouncementService, transport);
 export const emailHealthClient = createClient(EmailHealthService, transport);
 export const awardClient = createClient(AwardService, transport);
+export const surveyClient = createClient(SurveyService, transport);
 
 // CSV download URL builders for the parallel non-Connect HTTP routes
 // (API.md §12). Use these from <a download> links or window.location.href
@@ -116,4 +118,33 @@ export const exportUrls = {
   paymentsCsv(conferenceId: string): string {
     return `${baseUrl}/v1/exports/payments.csv?conference_id=${encodeURIComponent(conferenceId)}`;
   },
+  surveyResponsesCsv(surveyId: string): string {
+    return `${baseUrl}/v1/exports/survey-responses.csv?survey_id=${encodeURIComponent(surveyId)}`;
+  },
 };
+
+// Certificate PDFs (API: handlers/certificates.go). Pass exactly one id.
+export const certificateUrls = {
+  participation(by: {
+    delegationId?: string;
+    committeeId?: string;
+    includeAll?: boolean;
+  }): string {
+    const q = new URLSearchParams();
+    if (by.delegationId) q.set("delegation_id", by.delegationId);
+    if (by.committeeId) q.set("committee_id", by.committeeId);
+    if (by.includeAll) q.set("include", "all");
+    return `${baseUrl}/v1/certificates/participation.pdf?${q}`;
+  },
+  awards(by: { delegationId?: string; conferenceId?: string }): string {
+    const q = new URLSearchParams();
+    if (by.delegationId) q.set("delegation_id", by.delegationId);
+    if (by.conferenceId) q.set("conference_id", by.conferenceId);
+    return `${baseUrl}/v1/certificates/awards.pdf?${q}`;
+  },
+};
+
+// The anonymous delegate link for a survey (routes/PublicSurvey.tsx).
+export function surveyLink(surveyId: string, token: string): string {
+  return `${globalThis.location?.origin ?? ""}/s/${encodeURIComponent(surveyId)}?t=${encodeURIComponent(token)}`;
+}
