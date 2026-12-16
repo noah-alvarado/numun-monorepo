@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.11-20260415201107-50325440f8f2.1
 	buf.build/go/protovalidate v1.2.0
+	codeberg.org/go-pdf/fpdf v0.12.0
 	connectrpc.com/connect v1.20.0
 	github.com/aws/aws-lambda-go v1.54.0
 	github.com/aws/aws-sdk-go-v2 v1.42.0

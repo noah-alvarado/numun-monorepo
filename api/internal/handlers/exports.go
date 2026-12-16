@@ -8,6 +8,7 @@ package handlers
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -32,10 +33,12 @@ type ExportRoutes struct {
 //   - GET /v1/exports/payments.csv?conference_id=<uuid>
 //   - GET /v1/exports/assignments.csv?conference_id=<uuid>
 //   - GET /v1/exports/delegates.csv?conference_id=<uuid>
+//   - GET /v1/exports/survey-responses.csv?survey_id=<uuid> (staff-admin)
 func (e *ExportRoutes) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/exports/payments.csv", e.handlePaymentsCSV)
 	mux.HandleFunc("GET /v1/exports/assignments.csv", e.handleAssignmentsCSV)
 	mux.HandleFunc("GET /v1/exports/delegates.csv", e.handleDelegatesCSV)
+	mux.HandleFunc("GET /v1/exports/survey-responses.csv", e.handleSurveyResponsesCSV)
 }
 
 // handlePaymentsCSV streams the payment ledger as UTF-8-with-BOM CSV using
@@ -359,4 +362,93 @@ func (e *ExportRoutes) log() *slog.Logger {
 		return e.Logger
 	}
 	return slog.Default()
+}
+
+// handleSurveyResponsesCSV streams one row per survey response, one column
+// per question. Advisor rows name the advisor; delegate rows are anonymous.
+func (e *ExportRoutes) handleSurveyResponsesCSV(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if _, ok := auth.FromContext(ctx); !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if err := auth.MustBeStaffAdmin(ctx); err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	sv, err := e.Store.FindSurveyByID(ctx, strings.TrimSpace(r.URL.Query().Get("survey_id")))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		e.log().Error("exports.survey: load", "err", err)
+		http.Error(w, "store unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if err := e.Scoper.MustHaveScopeOnConference(ctx, sv.ConferenceID); err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	responses, err := e.Store.ListSurveyResponses(ctx, sv.ID)
+	if err != nil {
+		e.log().Error("exports.survey: list", "err", err)
+		http.Error(w, "store unavailable", http.StatusServiceUnavailable)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="survey-responses-%s.csv"`, sv.ID))
+	if _, err := w.Write([]byte{0xEF, 0xBB, 0xBF}); err != nil {
+		return
+	}
+	cw := csv.NewWriter(w)
+	cw.UseCRLF = true
+	header := []string{"submitted_at", "respondent", "advisor_name", "advisor_email"}
+	for _, q := range sv.Questions {
+		header = append(header, q.Prompt)
+	}
+	if err := cw.Write(neutralizeFormulas(header)); err != nil {
+		return
+	}
+	users := map[string]domain.User{}
+	for _, resp := range responses {
+		row := []string{resp.SubmittedAt.UTC().Format(time.RFC3339), string(resp.Respondent), "", ""}
+		if resp.UserID != "" {
+			u, ok := users[resp.UserID]
+			if !ok {
+				u, _ = e.Store.GetUser(ctx, resp.UserID)
+				users[resp.UserID] = u
+			}
+			row[2], row[3] = u.Name, u.Email
+		}
+		answers := make(map[string]domain.SurveyAnswer, len(resp.Answers))
+		for _, a := range resp.Answers {
+			answers[a.QuestionID] = a
+		}
+		for _, q := range sv.Questions {
+			a := answers[q.ID]
+			switch {
+			case a.Rating > 0:
+				row = append(row, fmt.Sprintf("%d", a.Rating))
+			case a.Choice != "":
+				row = append(row, a.Choice)
+			default:
+				row = append(row, a.Text)
+			}
+		}
+		_ = cw.Write(neutralizeFormulas(row))
+	}
+	cw.Flush()
+}
+
+// neutralizeFormulas prefixes cells a spreadsheet would run as a formula (CSV
+// injection): anonymous delegates write some of them.
+func neutralizeFormulas(row []string) []string {
+	for i, cell := range row {
+		if cell != "" && strings.ContainsRune("=+-@\t\r", rune(cell[0])) {
+			row[i] = "'" + cell
+		}
+	}
+	return row
 }

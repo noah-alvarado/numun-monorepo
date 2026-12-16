@@ -2,7 +2,9 @@ syntax = "proto3";
 
 package numun.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "numun/v1/surveys.proto";
 
 // PublicService is the unauthenticated, CORS-open, rate-limited surface
 // consumed by the static landing-page build pipeline (see CMS_CONTENT_MODEL.md
@@ -10,6 +12,11 @@ import "google/protobuf/timestamp.proto";
 // administrative or financial fields here.
 service PublicService {
   rpc GetActiveConference(GetActiveConferenceRequest) returns (GetActiveConferenceResponse) {}
+  // The delegate side of a feedback survey (surveys.proto). Both return
+  // not_found unless the survey is open, addressed to delegates, and the
+  // token matches.
+  rpc GetPublicSurvey(GetPublicSurveyRequest) returns (GetPublicSurveyResponse) {}
+  rpc SubmitPublicSurveyResponse(SubmitPublicSurveyResponseRequest) returns (SubmitPublicSurveyResponseResponse) {}
 }
 
 // RegistrationStatus is the public-facing flag derived from the underlying
@@ -46,3 +53,27 @@ message GetActiveConferenceRequest {}
 message GetActiveConferenceResponse {
   ActiveConferenceSummary conference = 1;
 }
+
+// PublicSurvey is what a delegate sees: no token, counts, or status.
+message PublicSurvey {
+  string survey_id = 1;
+  string title = 2;
+  string intro = 3;
+  string conference_name = 4;
+  repeated SurveyQuestion questions = 5;
+}
+
+message GetPublicSurveyRequest {
+  string survey_id = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
+  string token = 2 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
+}
+message GetPublicSurveyResponse {
+  PublicSurvey survey = 1;
+}
+
+message SubmitPublicSurveyResponseRequest {
+  string survey_id = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
+  string token = 2 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
+  repeated SurveyAnswer answers = 3 [(buf.validate.field).repeated.max_items = 30];
+}
+message SubmitPublicSurveyResponseResponse {}

@@ -4,15 +4,18 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { SurveyAnswer, SurveyQuestion } from "./surveys_pb";
+import { file_numun_v1_surveys } from "./surveys_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file numun/v1/public.proto.
  */
 export const file_numun_v1_public: GenFile = /*@__PURE__*/
-  fileDesc("ChVudW11bi92MS9wdWJsaWMucHJvdG8SCG51bXVuLnYxIv8CChdBY3RpdmVDb25mZXJlbmNlU3VtbWFyeRIVCg1jb25mZXJlbmNlX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSFgoOZWRpdGlvbl9udW1iZXIYAyABKAUSDAoEeWVhchgEIAEoBRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjkKE3JlZ2lzdHJhdGlvbl9zdGF0dXMYByABKA4yHC5udW11bi52MS5SZWdpc3RyYXRpb25TdGF0dXMSTAoOdGhlbWVfbWV0YWRhdGEYCCADKAsyNC5udW11bi52MS5BY3RpdmVDb25mZXJlbmNlU3VtbWFyeS5UaGVtZU1ldGFkYXRhRW50cnkaNAoSVGhlbWVNZXRhZGF0YUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiHAoaR2V0QWN0aXZlQ29uZmVyZW5jZVJlcXVlc3QiVAobR2V0QWN0aXZlQ29uZmVyZW5jZVJlc3BvbnNlEjUKCmNvbmZlcmVuY2UYASABKAsyIS5udW11bi52MS5BY3RpdmVDb25mZXJlbmNlU3VtbWFyeSp8ChJSZWdpc3RyYXRpb25TdGF0dXMSIwofUkVHSVNUUkFUSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhwKGFJFR0lTVFJBVElPTl9TVEFUVVNfT1BFThABEiMKH1JFR0lTVFJBVElPTl9TVEFUVVNfSU5fUFJPR1JFU1MQAjJ1Cg1QdWJsaWNTZXJ2aWNlEmQKE0dldEFjdGl2ZUNvbmZlcmVuY2USJC5udW11bi52MS5HZXRBY3RpdmVDb25mZXJlbmNlUmVxdWVzdBolLm51bXVuLnYxLkdldEFjdGl2ZUNvbmZlcmVuY2VSZXNwb25zZSIAQpYBCgxjb20ubnVtdW4udjFCC1B1YmxpY1Byb3RvUAFaOGdpdGh1Yi5jb20vbnVtdW4vbnVtdW4vYXBpL2ludGVybmFsL2dlbi9udW11bi92MTtudW11bnYxogIDTlhYqgIITnVtdW4uVjHKAghOdW11blxWMeICFE51bXVuXFYxXEdQQk1ldGFkYXRh6gIJTnVtdW46OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChVudW11bi92MS9wdWJsaWMucHJvdG8SCG51bXVuLnYxIv8CChdBY3RpdmVDb25mZXJlbmNlU3VtbWFyeRIVCg1jb25mZXJlbmNlX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSFgoOZWRpdGlvbl9udW1iZXIYAyABKAUSDAoEeWVhchgEIAEoBRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjkKE3JlZ2lzdHJhdGlvbl9zdGF0dXMYByABKA4yHC5udW11bi52MS5SZWdpc3RyYXRpb25TdGF0dXMSTAoOdGhlbWVfbWV0YWRhdGEYCCADKAsyNC5udW11bi52MS5BY3RpdmVDb25mZXJlbmNlU3VtbWFyeS5UaGVtZU1ldGFkYXRhRW50cnkaNAoSVGhlbWVNZXRhZGF0YUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiHAoaR2V0QWN0aXZlQ29uZmVyZW5jZVJlcXVlc3QiVAobR2V0QWN0aXZlQ29uZmVyZW5jZVJlc3BvbnNlEjUKCmNvbmZlcmVuY2UYASABKAsyIS5udW11bi52MS5BY3RpdmVDb25mZXJlbmNlU3VtbWFyeSKFAQoMUHVibGljU3VydmV5EhEKCXN1cnZleV9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRINCgVpbnRybxgDIAEoCRIXCg9jb25mZXJlbmNlX25hbWUYBCABKAkSKwoJcXVlc3Rpb25zGAUgAygLMhgubnVtdW4udjEuU3VydmV5UXVlc3Rpb24iUAoWR2V0UHVibGljU3VydmV5UmVxdWVzdBIcCglzdXJ2ZXlfaWQYASABKAlCCbpIBnIEEAEYQBIYCgV0b2tlbhgCIAEoCUIJukgGcgQQARhAIkEKF0dldFB1YmxpY1N1cnZleVJlc3BvbnNlEiYKBnN1cnZleRgBIAEoCzIWLm51bXVuLnYxLlB1YmxpY1N1cnZleSKOAQohU3VibWl0UHVibGljU3VydmV5UmVzcG9uc2VSZXF1ZXN0EhwKCXN1cnZleV9pZBgBIAEoCUIJukgGcgQQARhAEhgKBXRva2VuGAIgASgJQgm6SAZyBBABGEASMQoHYW5zd2VycxgDIAMoCzIWLm51bXVuLnYxLlN1cnZleUFuc3dlckIIukgFkgECEB4iJAoiU3VibWl0UHVibGljU3VydmV5UmVzcG9uc2VSZXNwb25zZSp8ChJSZWdpc3RyYXRpb25TdGF0dXMSIwofUkVHSVNUUkFUSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhwKGFJFR0lTVFJBVElPTl9TVEFUVVNfT1BFThABEiMKH1JFR0lTVFJBVElPTl9TVEFUVVNfSU5fUFJPR1JFU1MQAjLKAgoNUHVibGljU2VydmljZRJkChNHZXRBY3RpdmVDb25mZXJlbmNlEiQubnVtdW4udjEuR2V0QWN0aXZlQ29uZmVyZW5jZVJlcXVlc3QaJS5udW11bi52MS5HZXRBY3RpdmVDb25mZXJlbmNlUmVzcG9uc2UiABJYCg9HZXRQdWJsaWNTdXJ2ZXkSIC5udW11bi52MS5HZXRQdWJsaWNTdXJ2ZXlSZXF1ZXN0GiEubnVtdW4udjEuR2V0UHVibGljU3VydmV5UmVzcG9uc2UiABJ5ChpTdWJtaXRQdWJsaWNTdXJ2ZXlSZXNwb25zZRIrLm51bXVuLnYxLlN1Ym1pdFB1YmxpY1N1cnZleVJlc3BvbnNlUmVxdWVzdBosLm51bXVuLnYxLlN1Ym1pdFB1YmxpY1N1cnZleVJlc3BvbnNlUmVzcG9uc2UiAEKWAQoMY29tLm51bXVuLnYxQgtQdWJsaWNQcm90b1ABWjhnaXRodWIuY29tL251bXVuL251bXVuL2FwaS9pbnRlcm5hbC9nZW4vbnVtdW4vdjE7bnVtdW52MaICA05YWKoCCE51bXVuLlYxygIITnVtdW5cVjHiAhROdW11blxWMVxHUEJNZXRhZGF0YeoCCU51bXVuOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp, file_numun_v1_surveys]);
 
 /**
  * ActiveConferenceSummary is the trimmed public subset returned by
@@ -107,6 +110,124 @@ export const GetActiveConferenceResponseSchema: GenMessage<GetActiveConferenceRe
   messageDesc(file_numun_v1_public, 2);
 
 /**
+ * PublicSurvey is what a delegate sees: no token, counts, or status.
+ *
+ * @generated from message numun.v1.PublicSurvey
+ */
+export type PublicSurvey = Message<"numun.v1.PublicSurvey"> & {
+  /**
+   * @generated from field: string survey_id = 1;
+   */
+  surveyId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string intro = 3;
+   */
+  intro: string;
+
+  /**
+   * @generated from field: string conference_name = 4;
+   */
+  conferenceName: string;
+
+  /**
+   * @generated from field: repeated numun.v1.SurveyQuestion questions = 5;
+   */
+  questions: SurveyQuestion[];
+};
+
+/**
+ * Describes the message numun.v1.PublicSurvey.
+ * Use `create(PublicSurveySchema)` to create a new message.
+ */
+export const PublicSurveySchema: GenMessage<PublicSurvey> = /*@__PURE__*/
+  messageDesc(file_numun_v1_public, 3);
+
+/**
+ * @generated from message numun.v1.GetPublicSurveyRequest
+ */
+export type GetPublicSurveyRequest = Message<"numun.v1.GetPublicSurveyRequest"> & {
+  /**
+   * @generated from field: string survey_id = 1;
+   */
+  surveyId: string;
+
+  /**
+   * @generated from field: string token = 2;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message numun.v1.GetPublicSurveyRequest.
+ * Use `create(GetPublicSurveyRequestSchema)` to create a new message.
+ */
+export const GetPublicSurveyRequestSchema: GenMessage<GetPublicSurveyRequest> = /*@__PURE__*/
+  messageDesc(file_numun_v1_public, 4);
+
+/**
+ * @generated from message numun.v1.GetPublicSurveyResponse
+ */
+export type GetPublicSurveyResponse = Message<"numun.v1.GetPublicSurveyResponse"> & {
+  /**
+   * @generated from field: numun.v1.PublicSurvey survey = 1;
+   */
+  survey?: PublicSurvey | undefined;
+};
+
+/**
+ * Describes the message numun.v1.GetPublicSurveyResponse.
+ * Use `create(GetPublicSurveyResponseSchema)` to create a new message.
+ */
+export const GetPublicSurveyResponseSchema: GenMessage<GetPublicSurveyResponse> = /*@__PURE__*/
+  messageDesc(file_numun_v1_public, 5);
+
+/**
+ * @generated from message numun.v1.SubmitPublicSurveyResponseRequest
+ */
+export type SubmitPublicSurveyResponseRequest = Message<"numun.v1.SubmitPublicSurveyResponseRequest"> & {
+  /**
+   * @generated from field: string survey_id = 1;
+   */
+  surveyId: string;
+
+  /**
+   * @generated from field: string token = 2;
+   */
+  token: string;
+
+  /**
+   * @generated from field: repeated numun.v1.SurveyAnswer answers = 3;
+   */
+  answers: SurveyAnswer[];
+};
+
+/**
+ * Describes the message numun.v1.SubmitPublicSurveyResponseRequest.
+ * Use `create(SubmitPublicSurveyResponseRequestSchema)` to create a new message.
+ */
+export const SubmitPublicSurveyResponseRequestSchema: GenMessage<SubmitPublicSurveyResponseRequest> = /*@__PURE__*/
+  messageDesc(file_numun_v1_public, 6);
+
+/**
+ * @generated from message numun.v1.SubmitPublicSurveyResponseResponse
+ */
+export type SubmitPublicSurveyResponseResponse = Message<"numun.v1.SubmitPublicSurveyResponseResponse"> & {
+};
+
+/**
+ * Describes the message numun.v1.SubmitPublicSurveyResponseResponse.
+ * Use `create(SubmitPublicSurveyResponseResponseSchema)` to create a new message.
+ */
+export const SubmitPublicSurveyResponseResponseSchema: GenMessage<SubmitPublicSurveyResponseResponse> = /*@__PURE__*/
+  messageDesc(file_numun_v1_public, 7);
+
+/**
  * RegistrationStatus is the public-facing flag derived from the underlying
  * Conference.Status. We do not expose the internal status enum verbatim because
  * the public surface should be stable even if the internal state machine grows.
@@ -156,6 +277,26 @@ export const PublicService: GenService<{
     methodKind: "unary";
     input: typeof GetActiveConferenceRequestSchema;
     output: typeof GetActiveConferenceResponseSchema;
+  },
+  /**
+   * The delegate side of a feedback survey (surveys.proto). Both return
+   * not_found unless the survey is open, addressed to delegates, and the
+   * token matches.
+   *
+   * @generated from rpc numun.v1.PublicService.GetPublicSurvey
+   */
+  getPublicSurvey: {
+    methodKind: "unary";
+    input: typeof GetPublicSurveyRequestSchema;
+    output: typeof GetPublicSurveyResponseSchema;
+  },
+  /**
+   * @generated from rpc numun.v1.PublicService.SubmitPublicSurveyResponse
+   */
+  submitPublicSurveyResponse: {
+    methodKind: "unary";
+    input: typeof SubmitPublicSurveyResponseRequestSchema;
+    output: typeof SubmitPublicSurveyResponseResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_numun_v1_public, 0);

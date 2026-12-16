@@ -7,6 +7,7 @@
 package numunv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -263,11 +264,280 @@ func (x *GetActiveConferenceResponse) GetConference() *ActiveConferenceSummary {
 	return nil
 }
 
+// PublicSurvey is what a delegate sees: no token, counts, or status.
+type PublicSurvey struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SurveyId       string                 `protobuf:"bytes,1,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	Title          string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Intro          string                 `protobuf:"bytes,3,opt,name=intro,proto3" json:"intro,omitempty"`
+	ConferenceName string                 `protobuf:"bytes,4,opt,name=conference_name,json=conferenceName,proto3" json:"conference_name,omitempty"`
+	Questions      []*SurveyQuestion      `protobuf:"bytes,5,rep,name=questions,proto3" json:"questions,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PublicSurvey) Reset() {
+	*x = PublicSurvey{}
+	mi := &file_numun_v1_public_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublicSurvey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublicSurvey) ProtoMessage() {}
+
+func (x *PublicSurvey) ProtoReflect() protoreflect.Message {
+	mi := &file_numun_v1_public_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublicSurvey.ProtoReflect.Descriptor instead.
+func (*PublicSurvey) Descriptor() ([]byte, []int) {
+	return file_numun_v1_public_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PublicSurvey) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+func (x *PublicSurvey) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PublicSurvey) GetIntro() string {
+	if x != nil {
+		return x.Intro
+	}
+	return ""
+}
+
+func (x *PublicSurvey) GetConferenceName() string {
+	if x != nil {
+		return x.ConferenceName
+	}
+	return ""
+}
+
+func (x *PublicSurvey) GetQuestions() []*SurveyQuestion {
+	if x != nil {
+		return x.Questions
+	}
+	return nil
+}
+
+type GetPublicSurveyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SurveyId      string                 `protobuf:"bytes,1,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPublicSurveyRequest) Reset() {
+	*x = GetPublicSurveyRequest{}
+	mi := &file_numun_v1_public_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPublicSurveyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPublicSurveyRequest) ProtoMessage() {}
+
+func (x *GetPublicSurveyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numun_v1_public_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPublicSurveyRequest.ProtoReflect.Descriptor instead.
+func (*GetPublicSurveyRequest) Descriptor() ([]byte, []int) {
+	return file_numun_v1_public_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetPublicSurveyRequest) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+func (x *GetPublicSurveyRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type GetPublicSurveyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Survey        *PublicSurvey          `protobuf:"bytes,1,opt,name=survey,proto3" json:"survey,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPublicSurveyResponse) Reset() {
+	*x = GetPublicSurveyResponse{}
+	mi := &file_numun_v1_public_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPublicSurveyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPublicSurveyResponse) ProtoMessage() {}
+
+func (x *GetPublicSurveyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numun_v1_public_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPublicSurveyResponse.ProtoReflect.Descriptor instead.
+func (*GetPublicSurveyResponse) Descriptor() ([]byte, []int) {
+	return file_numun_v1_public_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetPublicSurveyResponse) GetSurvey() *PublicSurvey {
+	if x != nil {
+		return x.Survey
+	}
+	return nil
+}
+
+type SubmitPublicSurveyResponseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SurveyId      string                 `protobuf:"bytes,1,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	Answers       []*SurveyAnswer        `protobuf:"bytes,3,rep,name=answers,proto3" json:"answers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitPublicSurveyResponseRequest) Reset() {
+	*x = SubmitPublicSurveyResponseRequest{}
+	mi := &file_numun_v1_public_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitPublicSurveyResponseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitPublicSurveyResponseRequest) ProtoMessage() {}
+
+func (x *SubmitPublicSurveyResponseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numun_v1_public_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitPublicSurveyResponseRequest.ProtoReflect.Descriptor instead.
+func (*SubmitPublicSurveyResponseRequest) Descriptor() ([]byte, []int) {
+	return file_numun_v1_public_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SubmitPublicSurveyResponseRequest) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+func (x *SubmitPublicSurveyResponseRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *SubmitPublicSurveyResponseRequest) GetAnswers() []*SurveyAnswer {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+type SubmitPublicSurveyResponseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitPublicSurveyResponseResponse) Reset() {
+	*x = SubmitPublicSurveyResponseResponse{}
+	mi := &file_numun_v1_public_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitPublicSurveyResponseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitPublicSurveyResponseResponse) ProtoMessage() {}
+
+func (x *SubmitPublicSurveyResponseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numun_v1_public_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitPublicSurveyResponseResponse.ProtoReflect.Descriptor instead.
+func (*SubmitPublicSurveyResponseResponse) Descriptor() ([]byte, []int) {
+	return file_numun_v1_public_proto_rawDescGZIP(), []int{7}
+}
+
 var File_numun_v1_public_proto protoreflect.FileDescriptor
 
 const file_numun_v1_public_proto_rawDesc = "" +
 	"\n" +
-	"\x15numun/v1/public.proto\x12\bnumun.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe9\x03\n" +
+	"\x15numun/v1/public.proto\x12\bnumun.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16numun/v1/surveys.proto\"\xe9\x03\n" +
 	"\x17ActiveConferenceSummary\x12#\n" +
 	"\rconference_id\x18\x01 \x01(\tR\fconferenceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
@@ -284,13 +554,31 @@ const file_numun_v1_public_proto_rawDesc = "" +
 	"\x1bGetActiveConferenceResponse\x12A\n" +
 	"\n" +
 	"conference\x18\x01 \x01(\v2!.numun.v1.ActiveConferenceSummaryR\n" +
-	"conference*|\n" +
+	"conference\"\xb8\x01\n" +
+	"\fPublicSurvey\x12\x1b\n" +
+	"\tsurvey_id\x18\x01 \x01(\tR\bsurveyId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05intro\x18\x03 \x01(\tR\x05intro\x12'\n" +
+	"\x0fconference_name\x18\x04 \x01(\tR\x0econferenceName\x126\n" +
+	"\tquestions\x18\x05 \x03(\v2\x18.numun.v1.SurveyQuestionR\tquestions\"a\n" +
+	"\x16GetPublicSurveyRequest\x12&\n" +
+	"\tsurvey_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\bsurveyId\x12\x1f\n" +
+	"\x05token\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x05token\"I\n" +
+	"\x17GetPublicSurveyResponse\x12.\n" +
+	"\x06survey\x18\x01 \x01(\v2\x16.numun.v1.PublicSurveyR\x06survey\"\xa8\x01\n" +
+	"!SubmitPublicSurveyResponseRequest\x12&\n" +
+	"\tsurvey_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\bsurveyId\x12\x1f\n" +
+	"\x05token\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x05token\x12:\n" +
+	"\aanswers\x18\x03 \x03(\v2\x16.numun.v1.SurveyAnswerB\b\xbaH\x05\x92\x01\x02\x10\x1eR\aanswers\"$\n" +
+	"\"SubmitPublicSurveyResponseResponse*|\n" +
 	"\x12RegistrationStatus\x12#\n" +
 	"\x1fREGISTRATION_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18REGISTRATION_STATUS_OPEN\x10\x01\x12#\n" +
-	"\x1fREGISTRATION_STATUS_IN_PROGRESS\x10\x022u\n" +
+	"\x1fREGISTRATION_STATUS_IN_PROGRESS\x10\x022\xca\x02\n" +
 	"\rPublicService\x12d\n" +
-	"\x13GetActiveConference\x12$.numun.v1.GetActiveConferenceRequest\x1a%.numun.v1.GetActiveConferenceResponse\"\x00B\x96\x01\n" +
+	"\x13GetActiveConference\x12$.numun.v1.GetActiveConferenceRequest\x1a%.numun.v1.GetActiveConferenceResponse\"\x00\x12X\n" +
+	"\x0fGetPublicSurvey\x12 .numun.v1.GetPublicSurveyRequest\x1a!.numun.v1.GetPublicSurveyResponse\"\x00\x12y\n" +
+	"\x1aSubmitPublicSurveyResponse\x12+.numun.v1.SubmitPublicSurveyResponseRequest\x1a,.numun.v1.SubmitPublicSurveyResponseResponse\"\x00B\x96\x01\n" +
 	"\fcom.numun.v1B\vPublicProtoP\x01Z8github.com/numun/numun/api/internal/gen/numun/v1;numunv1\xa2\x02\x03NXX\xaa\x02\bNumun.V1\xca\x02\bNumun\\V1\xe2\x02\x14Numun\\V1\\GPBMetadata\xea\x02\tNumun::V1b\x06proto3"
 
 var (
@@ -306,28 +594,42 @@ func file_numun_v1_public_proto_rawDescGZIP() []byte {
 }
 
 var file_numun_v1_public_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_numun_v1_public_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_numun_v1_public_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_numun_v1_public_proto_goTypes = []any{
-	(RegistrationStatus)(0),             // 0: numun.v1.RegistrationStatus
-	(*ActiveConferenceSummary)(nil),     // 1: numun.v1.ActiveConferenceSummary
-	(*GetActiveConferenceRequest)(nil),  // 2: numun.v1.GetActiveConferenceRequest
-	(*GetActiveConferenceResponse)(nil), // 3: numun.v1.GetActiveConferenceResponse
-	nil,                                 // 4: numun.v1.ActiveConferenceSummary.ThemeMetadataEntry
-	(*timestamppb.Timestamp)(nil),       // 5: google.protobuf.Timestamp
+	(RegistrationStatus)(0),                    // 0: numun.v1.RegistrationStatus
+	(*ActiveConferenceSummary)(nil),            // 1: numun.v1.ActiveConferenceSummary
+	(*GetActiveConferenceRequest)(nil),         // 2: numun.v1.GetActiveConferenceRequest
+	(*GetActiveConferenceResponse)(nil),        // 3: numun.v1.GetActiveConferenceResponse
+	(*PublicSurvey)(nil),                       // 4: numun.v1.PublicSurvey
+	(*GetPublicSurveyRequest)(nil),             // 5: numun.v1.GetPublicSurveyRequest
+	(*GetPublicSurveyResponse)(nil),            // 6: numun.v1.GetPublicSurveyResponse
+	(*SubmitPublicSurveyResponseRequest)(nil),  // 7: numun.v1.SubmitPublicSurveyResponseRequest
+	(*SubmitPublicSurveyResponseResponse)(nil), // 8: numun.v1.SubmitPublicSurveyResponseResponse
+	nil,                           // 9: numun.v1.ActiveConferenceSummary.ThemeMetadataEntry
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*SurveyQuestion)(nil),        // 11: numun.v1.SurveyQuestion
+	(*SurveyAnswer)(nil),          // 12: numun.v1.SurveyAnswer
 }
 var file_numun_v1_public_proto_depIdxs = []int32{
-	5, // 0: numun.v1.ActiveConferenceSummary.starts_at:type_name -> google.protobuf.Timestamp
-	5, // 1: numun.v1.ActiveConferenceSummary.ends_at:type_name -> google.protobuf.Timestamp
-	0, // 2: numun.v1.ActiveConferenceSummary.registration_status:type_name -> numun.v1.RegistrationStatus
-	4, // 3: numun.v1.ActiveConferenceSummary.theme_metadata:type_name -> numun.v1.ActiveConferenceSummary.ThemeMetadataEntry
-	1, // 4: numun.v1.GetActiveConferenceResponse.conference:type_name -> numun.v1.ActiveConferenceSummary
-	2, // 5: numun.v1.PublicService.GetActiveConference:input_type -> numun.v1.GetActiveConferenceRequest
-	3, // 6: numun.v1.PublicService.GetActiveConference:output_type -> numun.v1.GetActiveConferenceResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	10, // 0: numun.v1.ActiveConferenceSummary.starts_at:type_name -> google.protobuf.Timestamp
+	10, // 1: numun.v1.ActiveConferenceSummary.ends_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: numun.v1.ActiveConferenceSummary.registration_status:type_name -> numun.v1.RegistrationStatus
+	9,  // 3: numun.v1.ActiveConferenceSummary.theme_metadata:type_name -> numun.v1.ActiveConferenceSummary.ThemeMetadataEntry
+	1,  // 4: numun.v1.GetActiveConferenceResponse.conference:type_name -> numun.v1.ActiveConferenceSummary
+	11, // 5: numun.v1.PublicSurvey.questions:type_name -> numun.v1.SurveyQuestion
+	4,  // 6: numun.v1.GetPublicSurveyResponse.survey:type_name -> numun.v1.PublicSurvey
+	12, // 7: numun.v1.SubmitPublicSurveyResponseRequest.answers:type_name -> numun.v1.SurveyAnswer
+	2,  // 8: numun.v1.PublicService.GetActiveConference:input_type -> numun.v1.GetActiveConferenceRequest
+	5,  // 9: numun.v1.PublicService.GetPublicSurvey:input_type -> numun.v1.GetPublicSurveyRequest
+	7,  // 10: numun.v1.PublicService.SubmitPublicSurveyResponse:input_type -> numun.v1.SubmitPublicSurveyResponseRequest
+	3,  // 11: numun.v1.PublicService.GetActiveConference:output_type -> numun.v1.GetActiveConferenceResponse
+	6,  // 12: numun.v1.PublicService.GetPublicSurvey:output_type -> numun.v1.GetPublicSurveyResponse
+	8,  // 13: numun.v1.PublicService.SubmitPublicSurveyResponse:output_type -> numun.v1.SubmitPublicSurveyResponseResponse
+	11, // [11:14] is the sub-list for method output_type
+	8,  // [8:11] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_numun_v1_public_proto_init() }
@@ -335,13 +637,14 @@ func file_numun_v1_public_proto_init() {
 	if File_numun_v1_public_proto != nil {
 		return
 	}
+	file_numun_v1_surveys_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numun_v1_public_proto_rawDesc), len(file_numun_v1_public_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

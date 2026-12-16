@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetActiveConferenceRequest, GetActiveConferenceResponse } from "./public_pb.js";
+import { GetActiveConferenceRequest, GetActiveConferenceResponse, GetPublicSurveyRequest, GetPublicSurveyResponse, SubmitPublicSurveyResponseRequest, SubmitPublicSurveyResponseResponse } from "./public_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -24,6 +24,28 @@ export const PublicService = {
       name: "GetActiveConference",
       I: GetActiveConferenceRequest,
       O: GetActiveConferenceResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The delegate side of a feedback survey (surveys.proto). Both return
+     * not_found unless the survey is open, addressed to delegates, and the
+     * token matches.
+     *
+     * @generated from rpc numun.v1.PublicService.GetPublicSurvey
+     */
+    getPublicSurvey: {
+      name: "GetPublicSurvey",
+      I: GetPublicSurveyRequest,
+      O: GetPublicSurveyResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc numun.v1.PublicService.SubmitPublicSurveyResponse
+     */
+    submitPublicSurveyResponse: {
+      name: "SubmitPublicSurveyResponse",
+      I: SubmitPublicSurveyResponseRequest,
+      O: SubmitPublicSurveyResponseResponse,
       kind: MethodKind.Unary,
     },
   }

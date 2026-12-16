@@ -86,6 +86,12 @@ export default function Dashboard() {
                   onClick={() => navigate("/delegation")}
                 />
                 <AwardsCard onClick={() => navigate("/awards")} />
+                <CertificatesCard onClick={() => navigate("/certificates")} />
+                <NavCard
+                  title="Surveys"
+                  description="Tell us how the conference went, and get the link for your delegates."
+                  onClick={() => navigate("/surveys")}
+                />
                 <ExportsCard onClick={() => navigate("/exports")} />
               </section>
             </Show>
@@ -128,6 +134,12 @@ export default function Dashboard() {
                   description="Email the advisors of this conference's delegations."
                   onClick={() => navigate("/admin/announcements")}
                 />
+                <CertificatesCard onClick={() => navigate("/certificates")} />
+                <NavCard
+                  title="Surveys"
+                  description="Write post-conference feedback surveys and read the results."
+                  onClick={() => navigate("/admin/surveys")}
+                />
                 <ExportsCard onClick={() => navigate("/exports")} />
                 <NavCard
                   title="Conferences"
@@ -156,6 +168,7 @@ export default function Dashboard() {
                 />
                 <CheckInCard onClick={() => navigate("/admin/check-in")} />
                 <AwardsCard onClick={() => navigate("/awards")} />
+                <CertificatesCard onClick={() => navigate("/certificates")} />
                 <ExportsCard onClick={() => navigate("/exports")} />
               </section>
             </Show>
@@ -163,6 +176,16 @@ export default function Dashboard() {
         )}
       </Show>
     </main>
+  );
+}
+
+function CertificatesCard(props: { onClick: () => void }) {
+  return (
+    <NavCard
+      title="Certificates"
+      description="Download participation and award certificates as PDFs."
+      onClick={props.onClick}
+    />
   );
 }
 

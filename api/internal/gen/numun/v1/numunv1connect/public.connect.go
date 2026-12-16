@@ -36,11 +36,22 @@ const (
 	// PublicServiceGetActiveConferenceProcedure is the fully-qualified name of the PublicService's
 	// GetActiveConference RPC.
 	PublicServiceGetActiveConferenceProcedure = "/numun.v1.PublicService/GetActiveConference"
+	// PublicServiceGetPublicSurveyProcedure is the fully-qualified name of the PublicService's
+	// GetPublicSurvey RPC.
+	PublicServiceGetPublicSurveyProcedure = "/numun.v1.PublicService/GetPublicSurvey"
+	// PublicServiceSubmitPublicSurveyResponseProcedure is the fully-qualified name of the
+	// PublicService's SubmitPublicSurveyResponse RPC.
+	PublicServiceSubmitPublicSurveyResponseProcedure = "/numun.v1.PublicService/SubmitPublicSurveyResponse"
 )
 
 // PublicServiceClient is a client for the numun.v1.PublicService service.
 type PublicServiceClient interface {
 	GetActiveConference(context.Context, *connect.Request[v1.GetActiveConferenceRequest]) (*connect.Response[v1.GetActiveConferenceResponse], error)
+	// The delegate side of a feedback survey (surveys.proto). Both return
+	// not_found unless the survey is open, addressed to delegates, and the
+	// token matches.
+	GetPublicSurvey(context.Context, *connect.Request[v1.GetPublicSurveyRequest]) (*connect.Response[v1.GetPublicSurveyResponse], error)
+	SubmitPublicSurveyResponse(context.Context, *connect.Request[v1.SubmitPublicSurveyResponseRequest]) (*connect.Response[v1.SubmitPublicSurveyResponseResponse], error)
 }
 
 // NewPublicServiceClient constructs a client for the numun.v1.PublicService service. By default, it
@@ -60,12 +71,26 @@ func NewPublicServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(publicServiceMethods.ByName("GetActiveConference")),
 			connect.WithClientOptions(opts...),
 		),
+		getPublicSurvey: connect.NewClient[v1.GetPublicSurveyRequest, v1.GetPublicSurveyResponse](
+			httpClient,
+			baseURL+PublicServiceGetPublicSurveyProcedure,
+			connect.WithSchema(publicServiceMethods.ByName("GetPublicSurvey")),
+			connect.WithClientOptions(opts...),
+		),
+		submitPublicSurveyResponse: connect.NewClient[v1.SubmitPublicSurveyResponseRequest, v1.SubmitPublicSurveyResponseResponse](
+			httpClient,
+			baseURL+PublicServiceSubmitPublicSurveyResponseProcedure,
+			connect.WithSchema(publicServiceMethods.ByName("SubmitPublicSurveyResponse")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // publicServiceClient implements PublicServiceClient.
 type publicServiceClient struct {
-	getActiveConference *connect.Client[v1.GetActiveConferenceRequest, v1.GetActiveConferenceResponse]
+	getActiveConference        *connect.Client[v1.GetActiveConferenceRequest, v1.GetActiveConferenceResponse]
+	getPublicSurvey            *connect.Client[v1.GetPublicSurveyRequest, v1.GetPublicSurveyResponse]
+	submitPublicSurveyResponse *connect.Client[v1.SubmitPublicSurveyResponseRequest, v1.SubmitPublicSurveyResponseResponse]
 }
 
 // GetActiveConference calls numun.v1.PublicService.GetActiveConference.
@@ -73,9 +98,24 @@ func (c *publicServiceClient) GetActiveConference(ctx context.Context, req *conn
 	return c.getActiveConference.CallUnary(ctx, req)
 }
 
+// GetPublicSurvey calls numun.v1.PublicService.GetPublicSurvey.
+func (c *publicServiceClient) GetPublicSurvey(ctx context.Context, req *connect.Request[v1.GetPublicSurveyRequest]) (*connect.Response[v1.GetPublicSurveyResponse], error) {
+	return c.getPublicSurvey.CallUnary(ctx, req)
+}
+
+// SubmitPublicSurveyResponse calls numun.v1.PublicService.SubmitPublicSurveyResponse.
+func (c *publicServiceClient) SubmitPublicSurveyResponse(ctx context.Context, req *connect.Request[v1.SubmitPublicSurveyResponseRequest]) (*connect.Response[v1.SubmitPublicSurveyResponseResponse], error) {
+	return c.submitPublicSurveyResponse.CallUnary(ctx, req)
+}
+
 // PublicServiceHandler is an implementation of the numun.v1.PublicService service.
 type PublicServiceHandler interface {
 	GetActiveConference(context.Context, *connect.Request[v1.GetActiveConferenceRequest]) (*connect.Response[v1.GetActiveConferenceResponse], error)
+	// The delegate side of a feedback survey (surveys.proto). Both return
+	// not_found unless the survey is open, addressed to delegates, and the
+	// token matches.
+	GetPublicSurvey(context.Context, *connect.Request[v1.GetPublicSurveyRequest]) (*connect.Response[v1.GetPublicSurveyResponse], error)
+	SubmitPublicSurveyResponse(context.Context, *connect.Request[v1.SubmitPublicSurveyResponseRequest]) (*connect.Response[v1.SubmitPublicSurveyResponseResponse], error)
 }
 
 // NewPublicServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -91,10 +131,26 @@ func NewPublicServiceHandler(svc PublicServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(publicServiceMethods.ByName("GetActiveConference")),
 		connect.WithHandlerOptions(opts...),
 	)
+	publicServiceGetPublicSurveyHandler := connect.NewUnaryHandler(
+		PublicServiceGetPublicSurveyProcedure,
+		svc.GetPublicSurvey,
+		connect.WithSchema(publicServiceMethods.ByName("GetPublicSurvey")),
+		connect.WithHandlerOptions(opts...),
+	)
+	publicServiceSubmitPublicSurveyResponseHandler := connect.NewUnaryHandler(
+		PublicServiceSubmitPublicSurveyResponseProcedure,
+		svc.SubmitPublicSurveyResponse,
+		connect.WithSchema(publicServiceMethods.ByName("SubmitPublicSurveyResponse")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/numun.v1.PublicService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PublicServiceGetActiveConferenceProcedure:
 			publicServiceGetActiveConferenceHandler.ServeHTTP(w, r)
+		case PublicServiceGetPublicSurveyProcedure:
+			publicServiceGetPublicSurveyHandler.ServeHTTP(w, r)
+		case PublicServiceSubmitPublicSurveyResponseProcedure:
+			publicServiceSubmitPublicSurveyResponseHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -106,4 +162,12 @@ type UnimplementedPublicServiceHandler struct{}
 
 func (UnimplementedPublicServiceHandler) GetActiveConference(context.Context, *connect.Request[v1.GetActiveConferenceRequest]) (*connect.Response[v1.GetActiveConferenceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numun.v1.PublicService.GetActiveConference is not implemented"))
+}
+
+func (UnimplementedPublicServiceHandler) GetPublicSurvey(context.Context, *connect.Request[v1.GetPublicSurveyRequest]) (*connect.Response[v1.GetPublicSurveyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numun.v1.PublicService.GetPublicSurvey is not implemented"))
+}
+
+func (UnimplementedPublicServiceHandler) SubmitPublicSurveyResponse(context.Context, *connect.Request[v1.SubmitPublicSurveyResponseRequest]) (*connect.Response[v1.SubmitPublicSurveyResponseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numun.v1.PublicService.SubmitPublicSurveyResponse is not implemented"))
 }

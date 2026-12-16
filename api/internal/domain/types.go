@@ -405,6 +405,11 @@ const (
 	AuthEventAwardCreated  AuthAuditEventKind = "award_created"
 	AuthEventAwardModified AuthAuditEventKind = "award_modified"
 	AuthEventAwardDeleted  AuthAuditEventKind = "award_deleted"
+
+	// Survey lifecycle. Responses aren't audited.
+	AuthEventSurveyCreated  AuthAuditEventKind = "survey_created"
+	AuthEventSurveyModified AuthAuditEventKind = "survey_modified"
+	AuthEventSurveyDeleted  AuthAuditEventKind = "survey_deleted"
 )
 
 // CommitteeType — DATA_MODEL.md §2.8.
