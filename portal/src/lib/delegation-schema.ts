@@ -1,7 +1,6 @@
 // Valibot schema for delegation forms. Mirrors the protovalidate annotations
 // on delegations.proto so client-side errors line up with server-side ones.
-// Manual sync for v1 per IMPLEMENTATION_PLAN.md M4 (codegen path is an open
-// item).
+// Kept in sync by hand; nothing generates it from the proto.
 
 import * as v from "valibot";
 

@@ -5,7 +5,7 @@ This document orients a new contributor to the NUMUN repo and provides runbooks 
 Operational runbooks ([docs/runbooks/](./docs/runbooks/README.md)):
 
 - **Incident response:** [account-takeover](./docs/runbooks/account-takeover.md), [data-breach-suspected](./docs/runbooks/data-breach-suspected.md), [ddos-or-api-abuse](./docs/runbooks/ddos-or-api-abuse.md), [email-reputation-collapse](./docs/runbooks/email-reputation-collapse.md), [sign-up-abuse](./docs/runbooks/sign-up-abuse.md), [site-defacement](./docs/runbooks/site-defacement.md)
-- **Setup / one-time:** [first-prod-deploy](./docs/runbooks/first-prod-deploy.md), [fresh-environment-deploy](./docs/runbooks/fresh-environment-deploy.md), [dns-cutover](./docs/runbooks/dns-cutover.md), [ses-domain-setup](./docs/runbooks/ses-domain-setup.md), [github-app-setup](./docs/runbooks/github-app-setup.md), [first-admin-bootstrap](./docs/runbooks/first-admin-bootstrap.md), [sentry-setup](./docs/runbooks/sentry-setup.md)
+- **Setup / one-time:** [fresh-environment-deploy](./docs/runbooks/fresh-environment-deploy.md), [dns-cutover](./docs/runbooks/dns-cutover.md), [ses-domain-setup](./docs/runbooks/ses-domain-setup.md), [github-app-setup](./docs/runbooks/github-app-setup.md), [first-admin-bootstrap](./docs/runbooks/first-admin-bootstrap.md), [sentry-setup](./docs/runbooks/sentry-setup.md)
 - **Privileged access:** [breakglass-access](./docs/runbooks/breakglass-access.md), [mfa-enrollment](./docs/runbooks/mfa-enrollment.md)
 - **Operational walks:** [operational-launch-checklist](./docs/runbooks/operational-launch-checklist.md)
 

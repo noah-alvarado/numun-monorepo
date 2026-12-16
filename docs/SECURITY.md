@@ -36,7 +36,7 @@ Mitigations scale with tier. The highest tier is never logged, never shipped to 
 
 ### 1.3 Out-of-scope guarantees
 
-- **Provable confidentiality at rest beyond AWS defaults.** DDB and S3 are encrypted with AWS-managed KMS keys. No application-layer envelope encryption of refresh tokens in v1 — flagged as open item.
+- **Provable confidentiality at rest beyond AWS defaults.** DDB and S3 are encrypted with AWS-managed KMS keys. The one application-layer exception is the Cognito tokens in Session rows (§5.6).
 - **Provable compliance certification** (FERPA / GDPR / COPPA / SOC 2). Best-effort practices in §7.5 instead.
 - **Full backup / disaster recovery for human-composed content beyond what's in Git or DDB PITR.**
 - **Resistance against targeted persistent attackers** who specifically target NUMUN.
@@ -215,9 +215,9 @@ None of the deploy roles can read PII tables. None have wildcards on resources o
 
 **Break-glass admin.** One IAM user (`numun-break-glass`) with full administrator privileges for emergencies. MFA enforced. No long-lived access keys; access is via console + temporary STS credentials only. Documented in `/docs/runbooks/breakglass-access.md`.
 
-#### 3.2.1 Deploy-role trust boundary and the bootstrap stack (M14 item 7)
+#### 3.2.1 Deploy-role trust boundary and the bootstrap stack
 
-Reviewed 2026-11-24 to answer: should `infra.yml` deploy `numun-${Env}-oidc-roles` (`infra/bootstrap/oidc-roles.yaml`) instead of break-glass?
+Reviewed 2026-11-24 to answer: should `infra.yml` deploy `numun-${Env}-oidc-roles` (`infra/bootstrap/oidc-roles.yaml`) instead of break-glass? All three fixes below landed the same day; the analysis describes the state at review time.
 
 **What the bootstrap stack controls.** The GitHub OIDC provider, the trust policy and permissions of all five deploy roles, and the SAM artifacts bucket. Any principal that can update it can grant itself arbitrary IAM permissions, so "can deploy bootstrap" is equivalent to account admin.
 
@@ -247,10 +247,10 @@ Reviewed 2026-11-24 to answer: should `infra.yml` deploy `numun-${Env}-oidc-role
 |---|---|
 | Application secrets (JWT signing key if used, Sentry DSN, GitHub OAuth client secret + ID, etc.) | SSM Parameter Store SecureString under `/numun/prod/...` |
 | API origin-verify secret (`/numun/<env>/api/origin_verify_secret`, §3.6) | SSM Parameter Store **String** — CloudFormation can't resolve SecureString into CloudFront config. Low sensitivity: it only proves a request came through CloudFront. |
-| Cognito refresh tokens (in DDB Session rows) | DDB-default at-rest encryption (AWS-managed KMS) |
+| Cognito refresh tokens (in DDB Session rows) | AES-256-GCM in the store layer (key: SSM SecureString `/numun/<env>/session/token_key`, §5.6), on top of DDB-default at-rest encryption |
 | Long-lived AWS credentials in CI | **None.** OIDC federation only. |
 | GitHub Actions `secrets.*` | None except GitHub's own `GITHUB_TOKEN` |
-| Local dev | `.env.local` files (in `.gitignore`); never committed |
+| Local dev | Non-secret dev values in `scripts/dev.env`; per-machine overrides in a gitignored `/.env.local` |
 
 **No rotation in v1.** Static secrets stay static until manual rotation. AWS Secrets Manager ($0.40/secret/mo) considered overkill at our scale and outside the budget; revisit if compliance requires automatic rotation.
 
@@ -428,6 +428,14 @@ This means NUMUN is **not GDPR right-to-be-forgotten compliant** in v1. Document
 - **Git repo:** GitHub holds the canonical history; local clones provide additional resilience.
 - **Catastrophic AWS-account-loss recovery:** out of scope. The break-glass admin user is the only account-level recovery path beyond root credentials.
 
+### 5.6 Session token encryption
+
+The Cognito refresh token and cached access token in each `Session` row are sealed with AES-256-GCM by the store layer (`api/internal/store/tokens.go`) before they reach DynamoDB, so a leaked table export, PITR restore, or read-only credential doesn't yield live tokens. Each value is bound to its session id and attribute name as associated data, so it can't be copied into another row.
+
+- **Key:** 32 random bytes, base64, in SSM SecureString `/numun/<env>/session/token_key` (the free AWS-managed `aws/ssm` KMS key; no customer-managed key). The API reads it at cold start and refuses to start without it. Local dev and e2e use a fixed, non-secret key from `scripts/dev.env`.
+- **Rotation:** overwrite the parameter, then redeploy the api stack so every Lambda instance loads the new key. Sessions sealed under the old key no longer decrypt; the API treats them as ended, so everyone signs in again.
+- Other DDB data relies on AWS-default encryption at rest.
+
 ---
 
 ## 6. Abuse & operational threats
@@ -468,8 +476,8 @@ These events are written by the corresponding handlers in addition to the existi
 
 ### 6.4 GitHub repo compromise
 
-- **Branch protection on `main`** required: 1 approving review, status checks must pass, no force-push.
-- **Path-based exception:** the protection rule allows direct commits to `/content/**` because Decap CMS requires direct-to-main commits (CMS_CONTENT_MODEL.md §3). This is documented as an accepted risk; the mitigation is the GitHub audit log (`git log`, GitHub Audit Log API) and the ease of `git revert`.
+- **Ruleset on `main`:** every change lands through a PR; required checks must pass; no force-push; signed commits. `.github/CODEOWNERS` owns everything except `/content/`, so code changes need the maintainer's review.
+- **Content path:** Decap runs `editorial_workflow`, so editors publish by merging content-only PRs, which need no code-owner review. The required **Content file check** limits `/content` to Markdown and media, and content PRs get a site preview. Residual risk: an editor can publish unreviewed copy or images; the mitigation is the PR history and `git revert`.
 - **Collaborator membership** to the content repo is reviewed quarterly. Removed editors lose access immediately (GitHub also revokes their Decap session within minutes).
 - **Required two-factor auth** for all repo collaborators (GitHub organization setting).
 
@@ -513,7 +521,7 @@ These are **deliverables** for the v1 launch — not optional.
 
 ### 7.3 Communication
 
-NUMUN does not have a dedicated security inbox in v1. Incidents are reported to the staff-admin distribution list. A dedicated `security@numun.org` mailbox is a recommended addition (open item).
+Security reports go to `security@numun.org`, a Zoho alias (domain mail, so one alias serves every environment) that forwards to the staff-admins. The site publishes it in `/.well-known/security.txt` (RFC 9116), generated at build time with an `Expires` a year out. Internally, incidents are coordinated on the staff-admin distribution list.
 
 ---
 
@@ -557,7 +565,7 @@ NUMUN is **not** currently certified under any compliance framework. The system 
 | MFA | TOTP available (opt-in); UI deferred to v1.1; CLI enrollment runbook for staff | Free, Cognito-native |
 | IP/UA-binding for sessions | Not enforced | Mobile network instability |
 | Spam sign-ups | No CAPTCHA in v1; Turnstile as escalation | Friction is fine for v1 volumes |
-| GitHub branch protection | Required PR + review on `main`, except `/content/**` (Decap requirement) | Accept the documented residual risk |
+| GitHub branch protection | Ruleset on `main`: PR + required checks for everything; code-owner review for everything outside `/content/` | Content PRs from Decap merge without code review; code can't |
 | Compliance | No certifications in v1; best-effort PII minimization; privacy notice required | Honest posture |
 | Incident runbooks | Listed in §7.1, mandatory v1 deliverable | Operationalizes the response |
 
@@ -565,18 +573,12 @@ NUMUN is **not** currently certified under any compliance framework. The system 
 
 ## 10. Open items
 
-- **Application-layer encryption of refresh tokens** stored in DDB Session rows. DDB at-rest encryption suffices for the threat model; application-layer envelope encryption would help defend against an attacker who somehow gains DDB read access without breaking the encryption boundary. Re-evaluate if compliance requirements emerge.
 - **GDPR right-to-be-forgotten** — currently we soft-delete the User row but leave references in audit logs. A "scrub-on-delete" job would replace `userId` references with a `deleted-user-<n>` placeholder. Not v1.
-- **CMS branch protection** — see §6.4. A future improvement would be a GitHub Action that polls Decap-originated commits and posts them as PR-style notifications to staff for after-the-fact review.
-- **MFA enrollment UI** in the portal. v1.1 likely.
-- **MFA enforcement** for `staff-admin` accounts. v1.1.
+- **MFA enrollment UI** in the portal, and **MFA enforcement** for staff. Planned in [subsystems/MFA.md](./subsystems/MFA.md).
 - **AWS Identity Center / SSO for console access**, replacing the break-glass IAM user as the primary admin path. v1.1.
 - **WAF on CloudFront** if abuse appears. ~$5/mo plus rule costs.
 - **GuardDuty** for AWS-level threat detection. ~$3–5/mo.
 - **CloudFront access logs** for forensic visibility on static assets and the portal SPA. Adds S3 storage cost; defer until needed.
-- **`security@numun.org` mailbox** for incident reports.
-- **Dedicated PR for sensitive areas:** consider a `CODEOWNERS` file that requires specific reviewers for `/api/internal/handlers/auth/`, `/api/internal/middleware/`, `/infra/`, and similar high-blast-radius paths.
-- **Privacy notice authoring** (landing-page CMS content) — not designed yet; required before launch.
-- **DMARC tightening** — per EMAIL.md §13. Step from `p=quarantine; pct=10` to `p=quarantine; pct=100` to `p=reject; pct=100` over weeks.
+- **DMARC tightening** — per EMAIL.md §13. Step from `p=quarantine; pct=10` to `p=quarantine; pct=100` to `p=reject; pct=100` over weeks (PROD_PLAN.md §5).
 - **Penetration test** — not in v1's budget. Recommended after the first year of operation, before any partner integration or expanded user base.
 - **Bug-bounty program** — out of scope for v1.

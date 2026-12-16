@@ -13,9 +13,9 @@ Plus the supporting surfaces: an editorial CMS at `cms.numun.org` (Decap CMS), a
 
 ## Project status
 
-**Design phase complete. Implementation has not yet begun.**
+**Built and running in the `test` environment** (`test.numun.org`). Standing up `prod` is tracked in [PROD_PLAN.md](./PROD_PLAN.md). Portal MFA is planned but not built ([MFA.md](./docs/subsystems/MFA.md)).
 
-This repo currently contains a comprehensive set of design documents specifying every aspect of the system. They are intended to be read as a coherent plan, and to drive implementation. Code, infrastructure templates, and CMS configuration will be added incrementally.
+The design documents below predate the code and still describe the intended shape of the system.
 
 ## Where to start
 
@@ -24,7 +24,7 @@ This repo currently contains a comprehensive set of design documents specifying 
 | A new developer joining the project | [DEVELOPERS.md](./DEVELOPERS.md) |
 | A NUMUN **admin** running the conference | [PROCEDURES_ADMIN.md](./PROCEDURES_ADMIN.md) |
 | A NUMUN **staffer** (limited scope) | [PROCEDURES.md](./PROCEDURES.md) |
-| A non-technical content editor (board changes, news, photos) | `/docs/cms-editor-onboarding.md` (forthcoming) |
+| A non-technical content editor (board changes, news, photos) | [docs/cms-editor-onboarding.md](./docs/cms-editor-onboarding.md) |
 | Trying to understand the architecture | The design docs below in order |
 
 ## Design documents
@@ -45,6 +45,7 @@ Subsystem deep-dives (read on demand):
 - **[BULK_IMPORT.md](./docs/subsystems/BULK_IMPORT.md)** — CSV/XLSX/Google Sheets advisor uploads.
 - **[EMAIL.md](./docs/subsystems/EMAIL.md)** — outbound mail pipeline, templates, deliverability.
 - **[CMS_CONTENT_MODEL.md](./docs/subsystems/CMS_CONTENT_MODEL.md)** — Decap CMS schema and editorial workflow.
+- **[MFA.md](./docs/subsystems/MFA.md)** — planned portal MFA: TOTP setup, staff enforcement, and the on/off flag.
 
 Operational docs:
 
@@ -90,7 +91,7 @@ Under **$100/year** total AWS spend (see [INFRASTRUCTURE.md §6](./docs/INFRASTR
 
 ## License
 
-License not yet selected. To be decided before the first non-NUMUN contributor lands a PR.
+The source code is released under the [MIT License](./LICENSE). Site content under `/content` (copy, photos, documents, logos) is not: it's © NUMUN, all rights reserved, as described in [content/LICENSE.md](./content/LICENSE.md).
 
 ## Maintainers
 

@@ -116,7 +116,7 @@ func main() {
 
 // buildCMSClient resolves the GitHub App config from SSM and constructs a
 // real cms.Client; on any failure it returns a stub so make dev keeps working
-// without GitHub App credentials. See IMPLEMENTATION_PLAN.md M11.
+// without GitHub App credentials. See docs/runbooks/github-app-setup.md.
 func buildCMSClient(ctx context.Context, logger *slog.Logger) *cms.Client {
 	devMode := os.Getenv("DEV_MODE") == "true"
 	if url := os.Getenv("DEV_CMS_GITHUB_API_URL"); devMode && url != "" {

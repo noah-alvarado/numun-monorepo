@@ -7,8 +7,7 @@ import { CreateCommitteeRequest, CreateCommitteeResponse, CreatePositionRequest,
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
- * CommitteeService — CRUD for committees + nested-position listing. See
- * IMPLEMENTATION_PLAN.md §M7.
+ * CommitteeService — CRUD for committees + nested-position listing.
  *
  * @generated from service numun.v1.CommitteeService
  */

@@ -418,7 +418,7 @@ Rationale: simplicity and a single source of truth. Migration to an S3-backed me
 - **Maximum file size:** 5 MB per file (enforced by Decap config `media_library.config.max_file_size`).
 - **Required alt text:** every image widget has an `alt` sub-field marked `required: true`. The site renderer fails the build if an alt is missing.
 - **Recommended source size:** ≥ 1600 px wide for hero/photography. Smaller images degrade after Astro's responsive resizing.
-- **Optimization:** performed at build time by Astro's `<Image>` component. Editors upload originals; the site serves optimized WebP/AVIF at responsive breakpoints. Originals remain in `/content/uploads/` for editorial reference.
+- **Optimization:** performed at build time by Astro's `<Image>` component, through `site/src/components/CmsImage.astro`. Editors upload originals; the site serves WebP at responsive widths with a `srcset`. GIFs and SVGs, and any path that isn't a file in `/content/uploads/`, are served as uploaded. Originals stay published at `/uploads/...` for Open Graph tags and direct links.
 
 ### 6.3 Files (non-image)
 

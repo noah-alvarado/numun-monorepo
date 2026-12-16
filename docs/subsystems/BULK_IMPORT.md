@@ -262,6 +262,8 @@ If one row in the upload has an email matching an existing delegate, but `firstN
 
 The mode is communicated to the user with a destructive-action warning whenever Full sync is selected. The summary preview surfaces the count of delegates that will be soft-deleted before commit.
 
+Full sync never deletes a checked-in delegate. The preview lists checked-in delegates the file leaves out (`PreviewSummary.checked_in_missing`), and the commit refuses with `failed_precondition` while any remain, so day-of attendance can't vanish in a roster refresh. The advisor adds them to the file or switches to Additive. Resume skips them too, in case someone checked in after the import started.
+
 ### 6.3 Same-upload conflicts
 
 If two rows in the upload match each other (e.g., both have `jane@x.com`), the preview flags both with `conflict.with_row_number` pointing to the other. The advisor must resolve before confirming (delete one, edit the email, or fix the source data).
@@ -465,4 +467,3 @@ Optional GSI lookup (not in v1): by `userId` to list a user's recent imports.
 - **Future formats** — Numbers (Apple), ODS (LibreOffice) — out of scope.
 - **Future "Sheets via OAuth"** — would unlock private sheets and avoid the "make it public" friction. Adds Google Cloud project + OAuth consent. Future enhancement.
 - **Future per-import diff history** — keeping a permanent record of "what was in this import" beyond audit metadata would let staff investigate "where did this delegate come from?" Likely a `BulkImportArchive` entity later.
-- **Conflict resolution helpers** — when full-sync would soft-delete a checked-in delegate, the system should refuse rather than silently delete day-of attendance. Not modeled in v1; add a validation rule later.

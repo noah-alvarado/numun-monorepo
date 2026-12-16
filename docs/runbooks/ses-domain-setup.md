@@ -39,7 +39,7 @@ For SPF (TXT on `mail.numun.org`):
 v=spf1 include:amazonses.com ~all
 ```
 
-For DMARC (TXT on `_dmarc.mail.numun.org`). **Start at `pct=10`** — the progressive tightening is intentional and tracked in M12:
+For DMARC (TXT on `_dmarc.mail.numun.org`). **Start at `pct=10`** — the progressive tightening is intentional and tracked in [operational-launch-checklist.md](./operational-launch-checklist.md) §1:
 
 ```
 v=DMARC1; p=quarantine; pct=10;
@@ -125,7 +125,7 @@ Then check headers in your inbox:
 - `Authentication-Results: ... spf=pass`
 - `Authentication-Results: ... dmarc=pass`
 
-## DMARC progression (tracked through M12)
+## DMARC progression
 
 | Stage      | When               | Record                  |
 | ---------- | ------------------ | ----------------------- |

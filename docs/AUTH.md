@@ -349,7 +349,7 @@ A new `AuthAuditEvent` entity (DDB) records auth-relevant events:
 | `sign_in_succeeded` | After session creation in `AuthService.Exchange` |
 | `sign_in_failed` | Backend after a failed Cognito `InitiateAuth`. Email is captured; password is **never** logged. |
 | `sign_out` | `AuthService.Logout` |
-| `password_reset_completed` | After successful `ConfirmForgotPassword` (recorded by a post-event Lambda trigger or by the portal calling a dedicated audit RPC — see §13.2 open item) |
+| `password_reset_completed` | After successful `ConfirmForgotPassword`: the portal calls the unauthenticated `AuthService.RecordPasswordResetCompleted`, which records it if the email belongs to a user |
 | `email_changed` | After successful `VerifyUserAttribute` |
 | `account_deleted` | After admin deletion completes |
 | `role_changed` | When admin changes a user's `custom:role` |
@@ -389,8 +389,8 @@ A server-side session row. Keyed by an opaque `sessionId` (UUIDv7).
 |---|---|
 | `id` | UUIDv7 — the value placed in the `numun_session` cookie |
 | `userId` | Cognito `sub` |
-| `refreshToken` | Cognito refresh token (encrypted at rest via DDB AWS-managed key; backend stores ciphertext via the SDK's `attributevalue` boundary — see §13.3 open item) |
-| `cachedAccessToken` | Cognito access token (encrypted at rest) |
+| `refreshToken` | Cognito refresh token, sealed with AES-256-GCM by the store layer before it's written (SECURITY.md §5.6) |
+| `cachedAccessToken` | Cognito access token, sealed the same way |
 | `cachedAccessTokenExpiresAt` | When to refresh |
 | `csrfToken` | The current CSRF token for this session |
 | `ip` | First-seen IP for the session |
@@ -457,8 +457,6 @@ No changes to the existing common-attribute set. `Session` and `AuthAuditEvent` 
 
 ## 15. Open items
 
-- **Refresh-token / access-token encryption at rest.** §13.1 says "encrypted via DDB AWS-managed key" — DDB encrypts the whole table by default. Whether to additionally application-layer-encrypt these fields (e.g., with KMS envelope encryption) is a security-vs-complexity decision to make in SECURITY.md.
-- **`password_reset_completed` audit event source.** Cognito doesn't natively emit a webhook for this; the portal would need to call a dedicated `AuditService.RecordEvent` RPC after success, or we wire a custom Cognito trigger. Punt the choice to implementation.
 - **"Log out everywhere"** — a clear future feature; requires a GSI on Sessions by user. Not v1.
 - **Cognito Advanced Security Features ($0.05/MAU)** — enabled if logs ever show brute-force or credential-stuffing. Off in v1.
 - **API surface for the audit log** — read-only listing for admins is a likely v1.1 addition; not in current API.md.

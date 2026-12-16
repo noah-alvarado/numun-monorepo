@@ -13,7 +13,7 @@ Monorepo holding four deployable surfaces plus shared infra and content:
 - `/portal` — SolidJS + Vite SPA (`portal.numun.org`); calls the API via generated Connect clients
 - `/site` — Astro + Tailwind static site (`numun.org`)
 
-`DEVELOPERS.md`, `IMPLEMENTATION_PLAN.md`, and the design docs under `/docs` are the source of truth for architecture decisions. Consult them before inventing patterns; they were written before code existed and define the target shape.
+`DEVELOPERS.md` and the design docs under `/docs` are the source of truth for architecture decisions. Consult them before inventing patterns; they were written before code existed and define the target shape. `PROD_PLAN.md` tracks standing up `prod`.
 
 ## Common commands
 

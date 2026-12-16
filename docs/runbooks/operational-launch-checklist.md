@@ -1,8 +1,8 @@
 # Runbook — operational launch checklist
 
-The M12 hardening milestone is mostly code (rate limits, idempotency, slog redaction, Sentry, pnpm audit). A small subset is **operational** work that cannot be deployed: actions you, the operator, perform in AWS / DNS / Sentry consoles on a schedule. This runbook is the punch list — written for M12 but maintained as the durable pre-launch checklist for any environment.
+Launch hardening is mostly code (rate limits, idempotency, slog redaction, Sentry, pnpm audit). A small subset is **operational** work that cannot be deployed: actions you, the operator, perform in AWS / DNS / Sentry consoles on a schedule. This runbook is that punch list, and the durable pre-launch checklist for any environment.
 
-Each item is independent: tick them off as you complete them. Reference: [IMPLEMENTATION_PLAN.md §M12](../../IMPLEMENTATION_PLAN.md), [SECURITY.md §10](../SECURITY.md).
+Each item is independent: tick them off as you complete them. Reference: [SECURITY.md §10](../SECURITY.md).
 
 ---
 
@@ -232,17 +232,17 @@ Date redaction verified: **\_\_\_\_**
 
 ---
 
-## 6. Final M12 sign-off
+## 6. Final launch sign-off
 
-M12 is done when:
+The launch hardening is done when:
 
 - [ ] All [`docs/runbooks/`](.) files are filled out (not stubs).
 - [ ] Section 1 above: Tier 3 DMARC reached.
-- [ ] Section 2: HSTS preload submitted (preloaded-confirmation not required to call M12 done).
-- [ ] Section 3: SES production access confirmed.
+- [ ] Section 2: HSTS preload submitted (preloaded-confirmation not required to sign off).
+- [x] Section 3: SES production access confirmed (`test`, 2026-12-14).
 - [ ] Section 4: PITR restore drill completed against `test`.
 - [ ] Section 5: Sentry events confirmed flowing from both surfaces; redaction verified.
 - [ ] CI gates green: `go vet`, `go test`, `govulncheck`, `pnpm audit --audit-level=high`, `pnpm lint`, `pnpm typecheck`, `buf lint`.
 - [ ] [SECURITY.md §10](../SECURITY.md) open items reviewed; any that became "do before launch" are filed as their own task.
 
-Date M12 closed: **\_\_\_\_**
+Date signed off: **\_\_\_\_**

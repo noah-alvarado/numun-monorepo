@@ -238,7 +238,7 @@ func (s *AuthService) Logout(ctx context.Context, req *connect.Request[authv1.Lo
 // RecordPasswordResetCompleted — unauthenticated endpoint the portal calls
 // after a successful ConfirmForgotPassword. Resolves the user via Cognito
 // (in dev-bypass: looks up by email-equals-User.Email in DDB) and writes
-// the audit event. Resolves IMPLEMENTATION_PLAN.md ambiguity #9.
+// the audit event.
 func (s *AuthService) RecordPasswordResetCompleted(ctx context.Context, req *connect.Request[authv1.RecordPasswordResetCompletedRequest]) (*connect.Response[authv1.RecordPasswordResetCompletedResponse], error) {
 	email := strings.TrimSpace(strings.ToLower(req.Msg.GetEmail()))
 	if email == "" {

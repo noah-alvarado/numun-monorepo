@@ -20,7 +20,7 @@ import (
 //
 // Reads are open to any authenticated caller with scope on the parent
 // conference (matches the public awards-archive visibility). Writes are
-// scoped by role per IMPLEMENTATION_PLAN.md M11:
+// scoped by role:
 //   - staff-admin: any kind, any ID.
 //   - staff-staffer: DELEGATE / DELEGATION / USER recipients tied to a
 //     delegation the caller has a StaffDelegationAssignment on.

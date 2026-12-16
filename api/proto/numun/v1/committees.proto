@@ -60,8 +60,7 @@ message Position {
   google.protobuf.Timestamp updated_at = 12;
 }
 
-// CommitteeService — CRUD for committees + nested-position listing. See
-// IMPLEMENTATION_PLAN.md §M7.
+// CommitteeService — CRUD for committees + nested-position listing.
 service CommitteeService {
   rpc ListCommittees(ListCommitteesRequest) returns (ListCommitteesResponse) {}
   rpc GetCommittee(GetCommitteeRequest) returns (GetCommitteeResponse) {}
