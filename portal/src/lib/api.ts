@@ -30,6 +30,7 @@ import { PaymentService } from "@/gen/numun/v1/payments_pb";
 import { AnnouncementService } from "@/gen/numun/v1/announcements_pb";
 import { EmailHealthService } from "@/gen/numun/v1/email_health_pb";
 import { AwardService } from "@/gen/numun/v1/awards_pb";
+import { createIdempotencyInterceptor } from "@/lib/idempotency";
 
 const baseUrl =
   import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin || "";
@@ -72,10 +73,14 @@ const devUserInterceptor: Interceptor = (next) => async (req) => {
   return next(req);
 };
 
+const idempotencyInterceptor = createIdempotencyInterceptor({
+  isMutating: (methodName) => !isReadRPC(methodName),
+});
+
 export const transport = createConnectTransport({
   baseUrl,
   fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
-  interceptors: [csrfInterceptor, devUserInterceptor],
+  interceptors: [csrfInterceptor, idempotencyInterceptor, devUserInterceptor],
 });
 
 export const healthClient = createClient(HealthService, transport);

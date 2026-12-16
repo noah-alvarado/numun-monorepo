@@ -12,8 +12,8 @@
 //   - On lock acquisition the request flows to the handler. The marker
 //     expires naturally — no second write on success.
 //
-// Keys must parse as UUIDs (we don't strictly require v7; client conformance
-// is checked via the lint rule on the portal side). Malformed keys are
+// Keys must parse as UUIDs (we don't strictly require v7). The portal sends
+// one per mutating call (portal/src/lib/idempotency.ts). Malformed keys are
 // rejected with 400.
 package idempotency
 
